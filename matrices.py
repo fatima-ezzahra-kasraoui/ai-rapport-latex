@@ -202,3 +202,36 @@ ax.set_title("Guard C    /    Développement lexical    ·    seuil 0,10",weight
 ax.spines[["right","top"]].set_visible(False)
 fig.tight_layout()
 save(fig,"c")
+
+def tradeoff():
+    """F1 et taux de faux positifs calculés sur le même test comparatif."""
+    annotations = {
+        "V1-HYBRID": ("V1 hybride", 8, 2),
+        "HORIZON-ORIGINAL-0.5": ("Horizon", 8, 2),
+        "V3-FUSION": ("V3 fusion", 8, 2),
+        "V4-E1-SECURITY": ("V4 E1 Security", 8, -2),
+        "V4-E2-PERFORMANCE": ("V4 E2 Performance", -10, 13),
+        "V4-E1-HYBRID": ("V4 E1 hybride", 4, -14),
+        "V4-E2-HYBRID": ("V4 E2 hybride", 8, 4),
+    }
+    fig, ax = plt.subplots(figsize=(8.2, 4.2))
+    ax.set(xlim=(-.12, 3.5), ylim=(69, 100), xlabel="Taux de faux positifs (%)",
+           ylabel="Score F1 (%)")
+    ax.xaxis.set_major_formatter(lambda x, _: f"{x:g}".replace(".", ","))
+    ax.spines[["right", "top"]].set_visible(False)
+    ax.grid(axis="y", color="#e0e7ec")
+    ax.axvline(2, color="#b57921", ls="--", lw=1.6)
+    for key, (tn, fp, fn, tp) in cache["validation_results.json"].items():
+        label, dx, dy = annotations[key]
+        x, y = 100*fp/(tn+fp), 200*tp/(2*tp+fp+fn)
+        selected = key == "V4-E2-HYBRID"
+        color = "#16736b" if selected else "#24365b"
+        ax.scatter(x, y, s=76, color=color, zorder=3)
+        ax.annotate(label, (x, y), xytext=(dx, dy), textcoords="offset points",
+                    color=color, weight="bold" if selected else "normal")
+    fig.tight_layout()
+    fig.savefig("figures/v4_tradeoff.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+
+
+tradeoff()

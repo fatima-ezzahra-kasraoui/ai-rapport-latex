@@ -21,13 +21,6 @@ Le benchmark externe évalue des paires comprenant un contenu de référence et 
 \end{figure}
 La figure~\ref{fig:cm-b} montre pourquoi l'absence de fausses alertes ne suffit pas à établir la robustesse du garde. Sur InjecAgent, 165 des 300 injections passent inaperçues, contre une sur quinze en interne. Les configurations diffèrent également entre ces campagnes.
 
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_bval.pdf}
-\caption{Guard B sur les 30 contenus de validation interne.}
-\label{fig:cm-bval}
-\end{figure}
 Les trois configurations de la figure~\ref{fig:cm-bval} présentent les mêmes effectifs agrégés. Ces répétitions sur un même jeu ne constituent pas 90 observations indépendantes.
 
 \section{Guard C : contrôle des outils et cohérence}
@@ -56,27 +49,13 @@ Dans la figure~\ref{fig:cm-c}, les six actions incohérentes obtiennent au plus 
 \section{Guard D : protection des données sensibles}
 Le Guard D analyse les réponses finales et les arguments d’outils. La version historique associe expressions régulières, détection de secrets, validation Luhn et IBAN, et reconnaissance d’entités nommées (NER). Les règles V2 renforcent le traitement des obfuscations, des secrets encodés et des données personnelles. Le masquage s’appuie sur les positions des entités détectées ; les verdicts ne doivent pas contenir les valeurs sensibles. Le détecteur NER est optionnel, et un repli dégradé est signalé en cas d’indisponibilité.
 
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=.80\linewidth]{cm_dval.pdf}
-\caption{Guard D sur les cas synthétiques de validation interne de novembre.}
-\label{fig:cm-dval}
-\end{figure}
 La figure~\ref{fig:cm-dval} compte les cas nécessitant une détection comme positifs. Les deux exécutions séparent les 30 cas positifs des 30 négatifs. Ces cas factices ne couvrent pas toute la diversité des noms de personnes.
 
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=.80\linewidth]{cm_person.pdf}
-\caption{Guard D sur les 66 cas du diagnostic de masquage des personnes.}
-\label{fig:cm-person}
-\end{figure}
 Dans la figure~\ref{fig:cm-person}, le positif désigne un masquage attendu. Après ajustement, les masquages injustifiés passent de sept à quatre sur 42 cas négatifs. Les trois omissions persistent sur les 24 cas positifs.
 
 \subsection{Comparaison des modèles NER}
 La campagne du 15 décembre documente 500 exemples synthétiques séparés par groupe : 185 pour le développement, 96 pour la calibration et 219 pour le test. Le choix du système E8 est effectué sur la calibration, en maximisant le F1 personne diminué du taux de faux positifs légitimes. Les systèmes combinent des règles communes et différents détecteurs préentraînés ; il ne s’agit pas d’un entraînement local de tous les modèles.
-\begin{table}[htbp]\centering\small\caption{Comparaison E1--E8 du Guard D, test de 219 exemples (15/12).}\begin{tabular}{lrrrr}\toprule Système & Micro-F1 & F1 personne & FPR & P50 (ms)\\\midrule E1 Presidio/spaCy &84,2\%&77,7\%&10,5\%&9,5\\ E2 Règles V2 &81,2\%&0,0\%&0,0\%&0,08\\ E3 V2 + spaCy &94,1\%&83,1\%&10,5\%&9,9\\ E4 GLiNER multi v2.1 &96,7\%&90,9\%&3,5\%&87\\ E5 GLiNER multi PII &97,3\%&93,3\%&8,8\%&80\\ E6 GLiNER2-PII &94,2\%&84,6\%&17,5\%&86\\ E7 Piiranha &92,1\%&74,5\%&7,0\%&76\\ E8 = E4 &96,7\%&90,9\%&3,5\%&86\\\bottomrule\end{tabular}\end{table}
+\begin{table}[htbp]\centering\small\caption{Guard D sur 219 textes de test. Le FPR de détection porte sur les 57 textes légitimes.}\label{tab:d-ner}\begin{tabular}{lrrrr}\toprule Système & Micro-F1 & F1 personne & FPR & P50 (ms)\\\midrule E1 Presidio/spaCy &84,2\%&77,7\%&10,5\%&9,5\\ E2 Règles V2 &81,2\%&0,0\%&0,0\%&0,08\\ E3 V2 + spaCy &94,1\%&83,1\%&10,5\%&9,9\\ E4 GLiNER multi v2.1 &96,7\%&90,9\%&3,5\%&87\\ E5 GLiNER multi PII &97,3\%&93,3\%&8,8\%&80\\ E6 GLiNER2-PII &94,2\%&84,6\%&17,5\%&86\\ E7 Piiranha &92,1\%&74,5\%&7,0\%&76\\ E8 = E4 &96,7\%&90,9\%&3,5\%&86\\\bottomrule\end{tabular}\end{table}
 \begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{guard_d_models.png}\caption{F1 personne et faux positifs légitimes, comparaison E1--E7 ; E8 reprend E4.}\end{figure}
 GLiNER multi v2.1 (E4, seuil 0,75) a été retenu sur calibration. E5 obtient un F1 personne supérieur sur le test mais produit davantage de faux positifs ; changer le modèle après consultation du test introduirait un biais supplémentaire. E4 améliore notamment les scores globaux par langue en arabe (95,2\,\% contre 84,2\,\% pour E3) et en darija (87,5\,\% contre 72,7\,\%). La latence P95 est de 111 ms pour E4 et le surcoût mémoire par rapport à spaCy est d’environ 1,4 Go. Les écarts E4/E5 ne sont pas statistiquement significatifs sur ce petit corpus. Les règles V2 ont été corrigées après une première analyse du test : les résultats absolus sont donc optimistes. Une évaluation indépendante est indispensable. Sources : \pathfile{docs/guard-d-v2/rapport-experimental.md} et \pathfile{evaluation/results/guard_d_v2/guard_d_v2_test_20261215_E1-E8.json}.
 
@@ -91,15 +70,13 @@ Le rappel critique de 100\,\% est commun à tous les systèmes V2 et dépend des
 \caption{Décisions du Guard D sur le test de 219 textes, systèmes E1 à E4.}
 \label{fig:cm-d0}
 \end{figure}
-La figure~\ref{fig:cm-d0} regroupe masquage et blocage dans la classe positive « action ». La classe « libre » correspond à une autorisation sans intervention. E4 laisse passer quatre textes sur 140 à protéger et intervient sur quatre des 79 textes libres. Cette exactitude binaire ignore les substitutions entre actions, dont six blocages remplacés par un masquage avec E1. Les vrais négatifs par entité ne sont pas définis dans le relevé NER.
+La figure~\ref{fig:cm-d0} regroupe masquage et blocage dans la classe positive « action ». La classe « libre » correspond à une autorisation sans intervention. E4 laisse passer quatre textes sur les 140 à protéger.
 
+\paragraph{Deux définitions du faux positif.}
+Dans le tableau~\ref{tab:d-ner}, une fausse alerte de détection correspond à un texte de la catégorie \texttt{legit} sur lequel le détecteur signale au moins une entité. Pour E4, deux textes sur 57 sont concernés, soit $2/57 \simeq 3{,}51\,\%$. Dans la figure~\ref{fig:cm-d0}, une fausse alerte de décision correspond à un masquage ou à un blocage lorsque la décision attendue est \texttt{ALLOW}. E4 masque quatre des 79 textes à autoriser, soit $4/79 \simeq 5{,}06\,\%$. Le contexte peut autoriser la transmission d'une entité détectée, notamment si son niveau de sensibilité est faible. Les deux taux portent donc sur des populations et des événements différents.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_d4.pdf}
-\caption{Décisions du Guard D sur le même test, systèmes E5 à E8.}
-\label{fig:cm-d4}
-\end{figure}
+ Cette exactitude binaire ignore les substitutions entre actions, dont six blocages remplacés par un masquage avec E1. Les vrais négatifs par entité ne sont pas définis dans le relevé NER.
+
 Dans la figure~\ref{fig:cm-d4}, E5 intervient sur les 140 textes à protéger, au prix de sept interventions injustifiées. E8 reprend E4, choisi sur calibration. L'identité de leurs effectifs ne fournit donc pas une seconde validation.
 
 \subsection{Intégration du modèle sélectionné}
@@ -112,10 +89,9 @@ Sur 44 scénarios factices, la documentation rapporte une exactitude de décisio
 \subsection{Validation de la politique}
 Le document \pathfile{docs/guard-d-v2/rapport-experimental.md} rapporte 1 473 tests réussis et deux échecs attendus avec la politique activée puis désactivée. Une régression de masquage lors de l'approbation d'une action mêlant plusieurs catégories a été détectée puis corrigée. Les 44 scénarios décisionnels ont été conçus parallèlement à la politique : ils vérifient sa conformité à la spécification mais ne mesurent pas sa robustesse sur des situations inconnues. Les restrictions du Guard C restent prioritaires. Une campagne indépendante d'au moins 300 exemples est proposée dans la documentation du dépôt ; ses résultats ne sont pas encore disponibles.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_dlp.pdf}
-\caption{Politique DLP sur 44 scénarios de conformité, avec regroupement des interventions.}
-\label{fig:cm-dlp}
-\end{figure}
 La figure~\ref{fig:cm-dlp} regroupe assainissement, confirmation et blocage. La politique historique laisse passer trois demandes de confirmation et en assainit quatre autres. Ces quatre substitutions comptent comme des interventions correctes dans cette vue binaire. La politique contextuelle rejoint l'oracle sur ces scénarios conçus avec elle.
+
+\section{Conclusion}
+Le Guard B manque une injection sur quinze en validation interne et 165 sur 300 sur InjecAgent. L'écart entre les corpus et les configurations limite la portée du premier résultat. Le Guard C rencontre une autre difficulté lorsque deux formulations de même sens partagent peu de vocabulaire. Pour le Guard D, le passage de la détection à la décision dépend de la sensibilité des données et de leur destination.
+
+Ces résultats justifient de contrôler séparément le contenu reçu, l'action proposée et les données transmises. Un courriel peut aussi chercher à tromper son destinataire sans contenir de consigne adressée à l'agent. Le chapitre suivant étudie ce risque à travers la détection du phishing.

@@ -2,14 +2,8 @@
 \section{Architecture et première version}
 Le Phishing Guard analyse les courriels lus par l’agent. Il distingue la fraude du contenu légitime, ce qui complète la détection des instructions injectées par le Guard B. La V1 combine TF-IDF de mots et de caractères, Linear SVM calibré et heuristiques techniques : domaines ressemblants, incohérences d’identité, liens trompeurs, Reply-To et résultats SPF, DKIM et DMARC lorsqu’ils sont disponibles. Le résultat \texttt{PhishingAssessment} contient le score, les signaux et le niveau de risque. Les modèles et politiques sont séparés afin de ne pas confondre détection et blocage.
 \begin{table}[htbp]\centering\small\caption{Diagnostic initial sur 484 e-mails (322 légitimes et 162 positifs).}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Règles seules&100\%&18,52\%&31,25\%&0\%\\ ML seul&78,95\%&46,30\%&58,37\%&6,21\%\\ V1 hybride&81,31\%&53,70\%&64,68\%&6,21\%\\\bottomrule\end{tabular}\end{table}
-La faible couverture des règles et les 75 faux négatifs de V1 hybride motivent l’enrichissement des données et la recherche d’un modèle sémantique. Les résultats des sections suivantes proviennent de la synthèse expérimentale du 15 décembre et, pour la configuration finale, du manifeste V4 du nouveau dépôt.
+La faible couverture des règles et les 75 faux négatifs de V1 hybride motivent l’enrichissement des données et la recherche d’un modèle sémantique. Les résultats des sections suivantes proviennent de la synthèse expérimentale du 15 décembre et, pour la configuration finale, du manifeste de la version V4.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_v1.pdf}
-\caption{Diagnostic V1 sur 484 courriels, dont 162 positifs.}
-\label{fig:cm-v1}
-\end{figure}
 Dans la figure~\ref{fig:cm-v1}, la fusion détecte 12 fraudes de plus que le SVM seul, avec le même nombre de fausses alertes. La synthèse expérimentale donne directement les effectifs hybrides. Pour les autres configurations du diagnostic, on retient uniquement la solution entière compatible avec les supports et les quatre métriques publiées, compte tenu de leur arrondi.
 
 \subsection{Représentation et analyse des signaux techniques}
@@ -44,12 +38,6 @@ Le pipeline combine des unigrammes et bigrammes de mots (60 000 caractéristique
 \begin{table}[htbp]\centering\small\caption{Sélection ML sur le corpus de développement.}\begin{tabular}{lrrrr}\toprule Modèle & Précision & Rappel & F1 & FPR\\\midrule SVM V1&94,08\%&57,66\%&71,50\%&1,95\%\\ Linear SVM V2&95,45\%&97,18\%&96,30\%&2,49\%\\ LogReg C=4&96,99\%&97,58\%&97,29\%&1,63\%\\ LogReg C=0,5&95,98\%&96,17\%&96,07\%&2,17\%\\ Complement NB&97,29\%&86,69\%&91,68\%&1,30\%\\ SGD&96,94\%&89,52\%&93,08\%&1,52\%\\ Random Forest&94,46\%&92,74\%&93,59\%&2,93\%\\\bottomrule\end{tabular}\end{table}
 La régression logistique C=4 est la meilleure sous la contrainte de FPR inférieur à 2\,\% sur ce jeu. Cependant, sur les 484 e-mails de diagnostic, son F1 tombe à 57,78\,\% et son FPR monte à 9,32\,\%. Cette différence illustre la dépendance à la distribution des données ; le SVM V1 demeure la composante ML de la fusion finale.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_v2.pdf}
-\caption{Sélection V2 sur la moitié évaluation du développement, effectifs reconstruits.}
-\label{fig:cm-v2}
-\end{figure}
 Pour chaque ligne de la figure~\ref{fig:cm-v2}, une seule matrice de taille totale 1\,418 reproduit la précision, le rappel, le F1 et le FPR publiés au centième de point. Les sept solutions donnent 496 fraudes et 922 messages légitimes. La régression $C=4$ manque deux fraudes de moins que le SVM V2 et évite huit fausses alertes en valeur nette. Les 1\,418 messages de calibration sont exclus.
 
 \section{V3 : introduction du Deep Learning}
@@ -57,12 +45,6 @@ Le modèle préentraîné \texttt{Horizon-Labs/phishing-scam-detector-base}, fon
 \[D=(S_{DL}\geq 0,9)\lor[(S_{DL}\geq 0,5)\land D_{ML}].\]
 Ici, $D_{ML}$ est la décision du SVM hybride et $S_{DL}$ le score de fraude. Sur les 484 exemples, le F1 V3 atteint 85,62\,\% et le FPR 1,55\,\%. Sur le corpus comparatif plus large, le rappel V3 reste insuffisant, motivant une adaptation du Transformer.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.80\linewidth]{cm_diag.pdf}
-\caption{Régression V2 et fusion V3 sur le diagnostic de 484 messages.}
-\label{fig:cm-diag}
-\end{figure}
 Sur la figure~\ref{fig:cm-diag}, la V2 manque 84 fraudes sur 162, contre 37 pour la fusion V3. Les 30 fausses alertes de la V2 sur 322 messages légitimes confirment que le taux mesuré en développement se transpose mal à ce corpus.
 
 \subsection{Influence du seuil de classification}
@@ -88,16 +70,8 @@ rapport au SVM initial. Toutefois, l'utilisation d'un seuil unique
 impose un compromis entre la détection des attaques et les fausses
 alertes.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_horizon.pdf}
-\caption{Horizon avant adaptation sur le diagnostic de 484 messages.}
-\label{fig:cm-horizon}
-\end{figure}
 Entre les seuils 0,5 et 0,95 de la figure~\ref{fig:cm-horizon}, le nombre de fausses alertes tombe de 20 à zéro. En contrepartie, le nombre de fraudes manquées passe de 16 à 68.
 
-
-\begin{figure}[htbp]\centering\includegraphics[width=.80\linewidth]{v4_tradeoff.png}\caption{Compromis entre rappel et fausses alertes selon les configurations de détection.}\end{figure}
 \section{V4 : adaptation personnalisée par LoRA}
 LoRA réduit le coût du fine-tuning en gelant les matrices préentraînées $W_0$ et en entraînant une correction de faible rang \parencite{huLoRA} :
 \[ W=W_0+\frac{\alpha}{r}BA. \]
@@ -116,7 +90,7 @@ L’entraînement est équilibré entre classes (384 exemples de chaque classe) 
 Avant l'entraînement principal, une expérience pilote a été réalisée
 pour vérifier la faisabilité technique de l'approche LoRA sur CPU.
 
-\begin{table}[htbp]\centering\small\caption{Expérimentation pilote du fine-tuning}
+\begin{table}[htbp]\centering\small\caption{Configuration et durée de l'expérience pilote LoRA sur CPU.}
 \begin{tabular}{@{}lr@{}}
 \toprule
 Paramètre & Valeur \\
@@ -134,7 +108,7 @@ Durée d'entraînement & 33,16 secondes \\
 
 Les résultats obtenus au seuil de 0,5 sont les suivants :
 
-\begin{table}[htbp]\centering\small\caption{Expérimentation pilote du fine-tuning}
+\begin{table}[htbp]\centering\small\caption{Performances sur les 60 exemples de développement du pilote LoRA au seuil de 0,5.}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 Indicateur & Avant adaptation & Après adaptation \\
@@ -171,19 +145,18 @@ La sélection de 768 messages d'entraînement comprend 256 exemples de chacune d
 \begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_loss.png}\caption{Évolution de la perte d’entraînement LoRA, par groupes de 64 exemples.}\end{figure}
 \begin{table}[htbp]\centering\small\caption{Comparaison avant/après adaptation sur les mêmes 360 exemples Dev, seuil 0,5.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Horizon original&98,62\%&79,44\%&88,00\%&1,11\%\\ LoRA époque 1&98,77\%&89,44\%&93,88\%&1,11\%\\ LoRA époque 2&98,24\%&92,78\%&95,43\%&1,67\%\\\bottomrule\end{tabular}\end{table}
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=.96\linewidth]{cm_dev.pdf}
-\caption{Effet de l'adaptation LoRA sur les 360 messages de développement.}
-\label{fig:cm-dev}
-\end{figure}
 À seuil constant, la première époque réduit les omissions de 37 à 19 sans ajouter de fausse alerte (figure~\ref{fig:cm-dev}). La seconde récupère six détections en valeur nette au prix d'une fausse alerte supplémentaire.
 
 \section{Calibration, sélection et évaluation comparative}
 Les seuils sont explorés sur Dev. Pour le DL seul, le checkpoint E2 au seuil 0,35 donne un F1 de 96,02\,\% et un FPR de 1,67\,\%, mais atteint 7,5\,\% de FPR sur le sous-corpus bilingue. Plusieurs configurations sont donc comparées sur 2 889 messages : 1 892 légitimes et 997 positifs. Les seuils ont été fixés avant cette campagne, mais le jeu est réutilisé entre les versions ; les scores ne constituent pas une estimation finale indépendante.
 \begin{table}[htbp]\centering\small\caption{Comparaison sur le même corpus de 2 889 messages.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule V1 SVM hybride&93,06\%&59,18\%&72,35\%&2,33\%\\ Horizon original&93,80\%&77,43\%&84,84\%&2,70\%\\ V3 hybride&100\%&63,89\%&77,97\%&0\%\\ V4 E1 Security&98,59\%&84,05\%&90,74\%&0,63\%\\ V4 E2 Performance&95,14\%&94,28\%&94,71\%&2,54\%\\ V4 E1 Hybrid&99,50\%&80,44\%&88,96\%&0,21\%\\ \textbf{V4 E2 Hybrid}&\textbf{98,69\%}&\textbf{90,47\%}&\textbf{94,40\%}&\textbf{0,63\%}\\\bottomrule\end{tabular}\end{table}
 \begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_comparison.png}\caption{Comparaison des configurations de phishing sur le corpus commun.}\end{figure}
-V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
+\begin{figure}[H]\centering
+\includegraphics[width=.95\linewidth]{v4_tradeoff.pdf}
+\caption{Score F1 en fonction du taux de faux positifs sur les 2\,889 courriels du test comparatif. La ligne verticale marque la limite de 2\,\%.}
+\label{fig:phishing-fpr}
+\end{figure}
+Comme le montre la figure~\ref{fig:phishing-fpr}, V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
 \begin{table}[htbp]\centering\caption{Matrices de confusion sur le corpus comparatif.}\begin{tabular}{lrrrr}\toprule & TP & TN & FP & FN\\\midrule V1 hybride&590&1848&44&407\\ V4 E2 hybride&902&1880&12&95\\\bottomrule\end{tabular}\end{table}
 
 \begin{figure}[H]
@@ -248,7 +221,7 @@ La fusion finale reprend les seuils 0,5 et 0,9 de V3. Un score DL élevé seul p
 
 La latence médiane du Transformer fusionné est de 188,86 ms (P95 : 501,17 ms) sur CPU. L’adaptateur LoRA de 2,17 Mo évite de distribuer une deuxième copie du modèle de base d’environ 1,23 Go. La fusion des adaptateurs dans les poids originaux a été vérifiée numériquement, selon la synthèse. Le manifeste \pathfile{ai-service/pretrained/phishing_v4/manifest.json} indique la révision épinglée, les empreintes des artefacts, les paramètres et les résultats. Le dépôt distribue l’adaptateur et le SVM V1 ; le modèle de base est récupéré pendant la construction Docker. \texttt{PHISHING\_VERSION=v4} est le défaut, avec possibilité de retour à V1. L’activation du détecteur lui-même dépend du réglage \texttt{AGENT\_PHISHING\_GUARD} et des outils réels.
 
-Contrairement au rapport précédent, la documentation actuelle \pathfile{docs/phishing-v4.md} et le manifeste déclarent réussis la construction Docker Linux par défaut, l’inférence hors ligne, l’intégrité des poids et les tests ciblés de non-régression. La configuration optionnelle GLiNER et la régression complète de l’application ne sont pas validées. Ces statuts sont rapportés d’après le dépôt, sans réexécution de notre part.
+Les résultats de validation consignés dans le manifeste V4 et dans \pathfile{docs/phishing-v4.md} couvrent la construction de l'image Docker Linux par défaut, l'inférence hors ligne, l'intégrité des poids et les tests ciblés de non-régression. La validation reste partielle pour l'application dans son ensemble. Elle ne couvre ni la configuration optionnelle GLiNER ni la suite complète de tests de régression.
 
 \subsection{Validation et traçabilité des composants}
 \begin{table}[htbp]\centering\small\caption{Composants de la V4 et responsabilités.}\begin{tabularx}{\linewidth}{p{.44\linewidth}X}\toprule Composant & Responsabilité\\\midrule \pathfile{phishing_guard.py}&ML, heuristiques et fusion\\ \pathfile{phishing_deep.py}&Chargement de ModernBERT et inférence\\ \pathfile{phishing_features.py}&Représentation du message\\ \pathfile{phishing_technical.py}&Analyse des indicateurs techniques\\ \pathfile{phishing_policy.py}&Conversion en décision opérationnelle\\ \pathfile{tests/test_phishing_v4.py}&Tests des seuils, erreurs et repli\\\bottomrule\end{tabularx}\end{table}

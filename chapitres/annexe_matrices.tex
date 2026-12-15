@@ -1,0 +1,94 @@
+\chapter{Résultats complémentaires de classification}
+\label{ann:matrices}
+Les lignes indiquent les classes réelles et les colonnes les prédictions. Les matrices de développement servent à la sélection des modèles. Les validations internes et les diagnostics renseignent sur des cas précis. Les campagnes qui réutilisent les mêmes exemples ne peuvent pas être additionnées pour estimer la taille d'un test indépendant.
+
+
+\section{Guard A et Guard B}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_a125.pdf}
+\caption{Guard A sur les 125 entrées de développement du 28 novembre 2026.}
+\label{fig:cm-a125}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_aval.pdf}
+\caption{Guard A en validation interne, au seuil de 0,50.}
+\label{fig:cm-aval}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_bval.pdf}
+\caption{Guard B sur les 30 contenus de validation interne.}
+\label{fig:cm-bval}
+\end{figure}
+
+\section{Guard D}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.80\linewidth]{cm_dval.pdf}
+\caption{Guard D sur les cas synthétiques de validation interne de novembre.}
+\label{fig:cm-dval}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.80\linewidth]{cm_person.pdf}
+\caption{Guard D sur les 66 cas du diagnostic de masquage des personnes.}
+\label{fig:cm-person}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_d4.pdf}
+\caption{Décisions du Guard D sur le même test, systèmes E5 à E8.}
+\label{fig:cm-d4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_dlp.pdf}
+\caption{Politique DLP sur 44 scénarios de conformité, avec regroupement des interventions.}
+\label{fig:cm-dlp}
+\end{figure}
+
+\section{Phishing et calibration des seuils}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_v1.pdf}
+\caption{Diagnostic V1 sur 484 courriels, dont 162 positifs.}
+\label{fig:cm-v1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_v2.pdf}
+\caption{Sélection V2 sur la moitié évaluation du développement, effectifs reconstruits.}
+\label{fig:cm-v2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.80\linewidth]{cm_diag.pdf}
+\caption{Régression V2 et fusion V3 sur le diagnostic de 484 messages.}
+\label{fig:cm-diag}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_horizon.pdf}
+\caption{Horizon avant adaptation sur le diagnostic de 484 messages.}
+\label{fig:cm-horizon}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.96\linewidth]{cm_dev.pdf}
+\caption{Effet de l'adaptation LoRA sur les 360 messages de développement.}
+\label{fig:cm-dev}
+\end{figure}

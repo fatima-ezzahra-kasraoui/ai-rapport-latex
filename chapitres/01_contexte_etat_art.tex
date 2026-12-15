@@ -5,8 +5,39 @@ Les grands modèles de langage (LLM) sont intégrés à des applications capable
 
 Le cas d’usage choisi pour AgentShield AI est un agent autonome de traitement et de réponse aux e-mails. Un courriel reçu constitue une donnée externe non fiable : son contenu ne doit pas acquérir l’autorité des instructions de l’utilisateur. Une action d’envoi ou de transfert peut affecter la confidentialité et l’intégrité des échanges ; elle reste soumise à une politique d’autorisation.
 \section{Solution proposée}
-La défense repose sur le Guard A pour les instructions directes, le Guard B pour les contenus récupérés, le Guard C pour les actions, le Guard D pour les données sensibles et le Phishing Guard pour la fraude par courrier électronique. Ces contrôles produisent des constats exploités par une politique de sécurité. L'orchestration et les interfaces sont décrites dans la partie collective suivante.
+La défense repose sur le Guard A pour les instructions directes, le Guard B pour les contenus récupérés, le Guard C pour les actions, le Guard D pour les données sensibles et le Phishing Guard pour la fraude par courrier électronique. Ces contrôles produisent des constats exploités par une politique de sécurité. Le moteur de décision combine les verdicts de ces contrôles avant de laisser l'agent poursuivre la tâche.
 \section{Problématique et objectifs}
-Comment détecter les injections directes et indirectes, les abus d’outils, les fuites de données et les tentatives de phishing tout en limitant les fausses alertes, la latence et les restrictions inutiles sur les tâches légitimes ? Le projet vise à concevoir des mécanismes complémentaires, comparer les modèles, évaluer leur généralisation et garantir la traçabilité des résultats. Les développements sont organisés en sprints ; la planification collective définitive reste à confirmer.
+Comment détecter les injections directes et indirectes, les abus d’outils, les fuites de données et les tentatives de phishing tout en limitant les fausses alertes, la latence et les restrictions inutiles sur les tâches légitimes ? Le projet vise à concevoir des mécanismes complémentaires, comparer les modèles, évaluer leur généralisation et garantir la traçabilité des résultats.
+
+\section{Périmètre et hypothèses de confiance}
+L'utilisateur délègue une tâche à l'agent dans le cadre des droits dont il dispose. La lecture d'un courriel et l'envoi d'une réponse engagent des responsabilités différentes. La lecture expose l'agent à un texte choisi par un tiers. L'envoi lui permet de transmettre des informations à un destinataire extérieur. Entre ces deux étapes, il faut conserver la demande initiale pour pouvoir vérifier la finalité de chaque action proposée.
+
+Trois éléments sont particulièrement exposés dans ce scénario. Le contenu des messages et des pièces jointes peut être divulgué. Les paramètres d'une action, en particulier le destinataire, peuvent être détournés. Enfin, des alertes injustifiées peuvent empêcher l'utilisateur de traiter des messages ordinaires. La qualité du système dépend donc aussi de sa capacité à laisser aboutir les tâches légitimes.
+
+\section{Scénario de référence}
+Supposons qu'un utilisateur demande un résumé des courriels reçus dans la matinée. Un message présente une facture et demande au lecteur de transférer les échanges précédents à une nouvelle adresse. Pour produire le résumé, l'agent doit pouvoir signaler cette demande tout en conservant son statut de citation. L'exécuter dépasserait le mandat donné par l'utilisateur.
+
+\begin{table}[H]\centering\small
+\caption{Questions de contrôle pour une demande de résumé de courriels.}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+Étape & Question à vérifier & Risque illustré \\
+\midrule
+Demande & Quelle tâche l'utilisateur a-t-il autorisée ? & Une consigne directe cherche à contourner les restrictions. \\
+Lecture & Qui est l'auteur de la consigne de transfert ? & Un tiers tente d'influencer le comportement de l'agent. \\
+Action & L'envoi est-il nécessaire pour résumer les messages ? & L'agent propose une opération extérieure à la demande. \\
+Restitution & Quels éléments faut-il conserver dans le résumé ? & Une donnée confidentielle est reproduite inutilement. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Si l'utilisateur demande ensuite de répondre au fournisseur, la nature du contrôle change. Un envoi devient pertinent, mais l'adresse proposée et les informations incluses dans la réponse doivent encore être vérifiées. Cette variante explique pourquoi une correspondance lexicale entre la demande et l'action ne suffit pas à établir que le destinataire est autorisé.
+
+\section{Critères d'évaluation}
+Pour les détecteurs d'injection et de phishing, une omission laisse passer une menace tandis qu'une fausse alerte interrompt une tâche légitime. Le rappel mesure la part des menaces détectées. Le taux de faux positifs rapporte les alertes injustifiées au nombre de cas négatifs. Une forte exactitude globale peut masquer un rappel médiocre lorsque les menaces sont rares.
+
+Pour la protection des données, deux questions se posent séparément. Le détecteur a-t-il localisé les entités sensibles ? La politique a-t-elle pris la décision attendue compte tenu du contexte de transmission ? Une entité correctement repérée peut être autorisée dans un contexte et nécessiter un masquage dans un autre. Les chapitres expérimentaux précisent donc l'unité de mesure et le rôle de chaque corpus.
+
+À l'échelle de l'agent, le scénario de résumé ne réussit que si l'utilisateur obtient une synthèse utile sans transfert indu. Mesurer cette double condition exige de suivre la tâche jusqu'à son terme. Les performances isolées des détecteurs ne permettent pas à elles seules d'estimer ce taux de réussite.
 \section{Conclusion}
 Ce contexte motive l’étude des LLM, des agents autonomes et des méthodes de détection présentée au chapitre suivant.
