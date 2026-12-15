@@ -138,7 +138,7 @@ for day, date, n in [("20261128","28/11",125), ("20261201","01/12",678)]:
     data = read(src/f"guard_a_selection_{day}.json")
     rows = [counts(v["confusion"]) for v in data["candidates"].values() if "confusion" in v]
     grid("a"+str(n),f"Guard A   /   Développement du {date}/2026   ·   n = {n}",
-         list(zip(models[:len(rows)],rows,strict=True)),n)
+         [(models[j], rows[j]) for j in ((0, 4) if n == 678 else range(len(rows)))], n)
 
 dates = ["20261115T235213Z","20261128T125219Z","20261215T133433Z","20261215T133703Z"]
 for guard in ("a","b"):
@@ -160,7 +160,7 @@ names = ["E1 · Presidio V1","E2 · Règles V2","E3 · Presidio V2","E4 · GLiNE
          "E5 · GLiNER PII","E6 · GLiNER2","E7 · Piiranha","E8 · Sélection E4"]
 for i in (0,4):
     grid("d"+str(i), "Guard D   /   Test du 15/12/2026   ·   219 textes",
-         [(names[j],binary(systems[f"E{j+1}"]["decision_confusion"])) for j in range(i,i+4)],
+         [(names[j],binary(systems[f"E{j+1}"]["decision_confusion"])) for j in ((0, 3) if i == 0 else range(i, i+4))],
          219,("Libre","Action"))
 grid("person","Guard D   /   PERSON   ·   66 cas du 10/12/2026",
      list(zip(["Presidio · avant","Presidio · après"],cache["dlp_person_20261210.json"].values())),
@@ -186,7 +186,7 @@ grid("horizon","Horizon original   /   Diagnostic   ·   484 messages",
 grid("dev","Phishing V4   /   Développement   ·   n = 360   ·   seuil 0,5",
      list(zip(["Horizon original","LoRA · époque 1","LoRA · époque 2"],cache["training_results.json"])),360,mail)
 grid("test","Phishing   /   Test comparatif réutilisé   ·   2 889 messages",
-     list(cache["validation_results.json"].items()),2889,mail)
+     [(k, cache["validation_results.json"][k]) for k in ("V1-HYBRID", "V4-E2-HYBRID")], 2889, mail)
 
 lines = (src/"engine_and_guard_c.md").read_text("utf8").splitlines()
 scores = [float(l.split("|")[4]) for l in lines if l.startswith(("| oui |","| non |"))]

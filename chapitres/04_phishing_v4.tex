@@ -157,12 +157,11 @@ Les seuils sont explorés sur Dev. Pour le DL seul, le checkpoint E2 au seuil 0,
 \label{fig:phishing-fpr}
 \end{figure}
 Comme le montre la figure~\ref{fig:phishing-fpr}, V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
-\begin{table}[htbp]\centering\caption{Matrices de confusion sur le corpus comparatif.}\begin{tabular}{lrrrr}\toprule & TP & TN & FP & FN\\\midrule V1 hybride&590&1848&44&407\\ V4 E2 hybride&902&1880&12&95\\\bottomrule\end{tabular}\end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=.96\linewidth]{cm_test.pdf}
-\caption{Comparaison des sept configurations sur le test réutilisé de 2\,889 courriels.}
+\includegraphics[width=.80\linewidth]{cm_test.pdf}
+\caption{Comparaison des versions hybrides V1 et V4 E2 sur le test réutilisé de 2\,889 courriels.}
 \label{fig:cm-test}
 \end{figure}
 Sur les 997 fraudes de la figure~\ref{fig:cm-test}, V4 E2 hybride en détecte 312 de plus que V1 hybride et produit 32 fausses alertes de moins. Face à E2 Performance, la fusion évite 36 fausses alertes mais manque 38 fraudes supplémentaires. Le choix dépend donc du coût relatif de ces erreurs. Ce test réutilisé ne mesure pas la généralisation à un corpus externe inédit.
