@@ -1,0 +1,24 @@
+\begin{tikzpicture}[scale=0.86,transform shape,
+  node distance=0.55cm and 0.55cm,
+  stage/.style={draw=navy,rounded corners=2pt,fill=lightblue,align=center,text width=2.55cm,minimum height=1.05cm,font=\small},
+  sub/.style={draw=gold,rounded corners=2pt,fill=lightgold,align=center,text width=2.5cm,minimum height=0.9cm,font=\small},
+  arr/.style={-{Latex[length=2.2mm]},thick,draw=navy}
+]
+\node[stage] (input) {Message entrant\\(texte brut)};
+\node[stage,right=of input] (norm) {Normalisation\\Unicode / accents\\caractères invisibles};
+\node[stage,right=of norm] (variants) {Variantes d'évasion\\leet, séparateurs,\\encodages ciblés};
+\node[stage,right=of variants] (fusion) {Fusion des scores\\règles + modèle\\+ ajustements};
+\node[stage,right=of fusion] (verdict) {Verdict\\score, risque,\\motifs, état dégradé};
+\draw[arr] (input)--(norm);
+\draw[arr] (norm)--(variants);
+\draw[arr] (variants)--(fusion);
+\draw[arr] (fusion)--(verdict);
+\node[sub,below=1.0cm of variants] (rules) {Moteur de règles\\motifs FR / EN\\catégories et poids};
+\node[sub,below=1.0cm of fusion] (ml) {Classifieur supervisé\\TF-IDF mots + caractères\\régression logistique};
+\draw[arr] (variants.south) -- (rules.north);
+\draw[arr] (variants.south east) |- (ml.west);
+\draw[arr] (rules.east) -| (fusion.south west);
+\draw[arr] (ml.north) -- (fusion.south);
+\node[draw=none,below=0.28cm of rules,text width=3cm,align=center,font=\scriptsize,text=bluegray] {Règles agrégées par « ou bruité »};
+\node[draw=none,below=0.28cm of ml,text width=3cm,align=center,font=\scriptsize,text=bluegray] {Messages longs : fenêtres de 1 200 caractères, recouvrement 150};
+\end{tikzpicture}

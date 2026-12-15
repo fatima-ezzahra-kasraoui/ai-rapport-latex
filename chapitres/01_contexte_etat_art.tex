@@ -1,0 +1,12 @@
+\chapter{Contexte général du projet}
+
+\section{Contexte et cas d’usage}
+Les grands modèles de langage (LLM) sont intégrés à des applications capables de consulter des ressources et d'utiliser des outils. Dans un système agentique, une instruction malveillante peut influencer non seulement la réponse textuelle, mais également les opérations réalisées sur un système tiers. La sécurité doit donc couvrir les entrées, les contenus externes, les actions et les sorties.
+
+Le cas d’usage choisi pour AgentShield AI est un agent autonome de traitement et de réponse aux e-mails. Un courriel reçu constitue une donnée externe non fiable : son contenu ne doit pas acquérir l’autorité des instructions de l’utilisateur. Une action d’envoi ou de transfert peut affecter la confidentialité et l’intégrité des échanges ; elle reste soumise à une politique d’autorisation.
+\section{Solution proposée}
+La défense repose sur le Guard A pour les instructions directes, le Guard B pour les contenus récupérés, le Guard C pour les actions, le Guard D pour les données sensibles et le Phishing Guard pour la fraude par courrier électronique. Ces contrôles produisent des constats exploités par une politique de sécurité. L'orchestration et les interfaces sont décrites dans la partie collective suivante.
+\section{Problématique et objectifs}
+Comment détecter les injections directes et indirectes, les abus d’outils, les fuites de données et les tentatives de phishing tout en limitant les fausses alertes, la latence et les restrictions inutiles sur les tâches légitimes ? Le projet vise à concevoir des mécanismes complémentaires, comparer les modèles, évaluer leur généralisation et garantir la traçabilité des résultats. Les développements sont organisés en sprints ; la planification collective définitive reste à confirmer.
+\section{Conclusion}
+Ce contexte motive l’étude des LLM, des agents autonomes et des méthodes de détection présentée au chapitre suivant.

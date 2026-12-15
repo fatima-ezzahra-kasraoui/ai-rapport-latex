@@ -1,0 +1,26 @@
+\begin{tikzpicture}[
+  scale=0.82,transform shape,
+  participant/.style={draw=navy,fill=lightblue,rounded corners=2pt,minimum width=2.35cm,minimum height=0.72cm,align=center,font=\scriptsize},
+  life/.style={dashed,draw=bluegray},
+  msg/.style={-{Latex[length=2mm]},thick,draw=navy},
+  ret/.style={-{Latex[length=2mm]},thick,dashed,draw=bluegray},
+  lab/.style={font=\scriptsize,fill=white,inner sep=1pt}
+]
+\node[participant] (hooks) at (0,0) {EngineHooks};
+\node[participant] (policy) at (2.8,0) {PhishingPolicy};
+\node[participant] (guard) at (5.6,0) {PhishingGuard};
+\node[participant] (features) at (8.4,0) {Features};
+\node[participant] (technical) at (11.2,0) {Technical};
+\node[participant] (email) at (14.0,0) {Outil e-mail};
+\foreach \x in {0,2.8,5.6,8.4,11.2,14.0} {\draw[life] (\x,-0.45)--(\x,-8.4);}
+\draw[ret] (email.south |- 0,-1.0) -- (hooks.south |- 0,-1.0) node[midway,above,lab]{résultat de lecture du courriel};
+\draw[msg] (hooks.south |- 0,-1.8) -- (policy.south |- 0,-1.8) node[midway,above,lab]{assess\_read\_email(context)};
+\draw[msg] (policy.south |- 0,-2.6) -- (guard.south |- 0,-2.6) node[midway,above,lab]{check(context)};
+\draw[msg] (guard.south |- 0,-3.4) -- (features.south |- 0,-3.4) node[midway,above,lab]{to\_model\_text(...)};
+\draw[ret] (features.south |- 0,-4.1) -- (guard.south |- 0,-4.1) node[midway,above,lab]{texte + signaux lexicaux};
+\draw[msg] (guard.south |- 0,-4.9) -- (technical.south |- 0,-4.9) node[midway,above,lab]{technical\_signals(...)};
+\draw[ret] (technical.south |- 0,-5.6) -- (guard.south |- 0,-5.6) node[midway,above,lab]{signaux forts / d'appui};
+\draw[ret] (guard.south |- 0,-6.4) -- (policy.south |- 0,-6.4) node[midway,above,lab]{PhishingAssessment};
+\draw[msg] (policy.south |- 0,-7.2) -- (hooks.south |- 0,-7.2) node[midway,above,lab]{ALLOW / WARN / BLOCK};
+\draw[msg] (hooks.south |- 0,-8.0) -- (email.south |- 0,-8.0) node[midway,above,lab]{contenu transmis ou bloqué};
+\end{tikzpicture}

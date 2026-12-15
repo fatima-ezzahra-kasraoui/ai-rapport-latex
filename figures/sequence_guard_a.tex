@@ -1,0 +1,24 @@
+\begin{tikzpicture}[
+  scale=0.88,transform shape,
+  participant/.style={draw=navy,fill=lightblue,rounded corners=2pt,minimum width=2.5cm,minimum height=0.72cm,align=center,font=\scriptsize},
+  life/.style={dashed,draw=bluegray},
+  msg/.style={-{Latex[length=2mm]},thick,draw=navy},
+  ret/.style={-{Latex[length=2mm]},thick,dashed,draw=bluegray},
+  lab/.style={font=\scriptsize,fill=white,inner sep=1pt}
+]
+\node[participant] (caller) at (0,0) {Moteur agent};
+\node[participant] (guard) at (3.1,0) {InputGuard};
+\node[participant] (norm) at (6.2,0) {Normalisation};
+\node[participant] (rules) at (9.3,0) {Règles};
+\node[participant] (clf) at (12.4,0) {Classifieur};
+\foreach \x in {0,3.1,6.2,9.3,12.4} {\draw[life] (\x,-0.45)--(\x,-9.0);}
+\draw[msg] (caller.south |- 0,-1.1) -- (guard.south |- 0,-1.1) node[midway,above,lab]{check(context)};
+\draw[msg] (guard.south |- 0,-2.0) -- (norm.south |- 0,-2.0) node[midway,above,lab]{normalize(text)};
+\draw[ret] (norm.south |- 0,-2.8) -- (guard.south |- 0,-2.8) node[midway,above,lab]{texte normalisé + variantes};
+\draw[msg] (guard.south |- 0,-3.7) -- (rules.south |- 0,-3.7) node[midway,above,lab]{match\_rules(texte, variantes)};
+\draw[ret] (rules.south |- 0,-4.5) -- (guard.south |- 0,-4.5) node[midway,above,lab]{règles déclenchées + score};
+\draw[msg] (guard.south |- 0,-5.4) -- (clf.south |- 0,-5.4) node[midway,above,lab]{predict\_proba(chunks)};
+\draw[ret] (clf.south |- 0,-6.2) -- (guard.south |- 0,-6.2) node[midway,above,lab]{probabilités par morceau};
+\node[draw=gold,fill=lightgold,rounded corners=2pt,font=\scriptsize,align=center,text width=3.2cm] at (3.1,-7.1) {Fusion des scores, ajustements et calcul du risque};
+\draw[ret] (guard.south |- 0,-8.45) -- (caller.south |- 0,-8.45) node[midway,above,lab]{Verdict : score, motifs, latence, état dégradé};
+\end{tikzpicture}

@@ -1,0 +1,12 @@
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+L'intégration des grands modèles de langage dans des agents autonomes ouvre de nouvelles perspectives pour l'automatisation des tâches numériques. Toutefois, la capacité de ces agents à interpréter des contenus externes, à accéder à des informations et à exécuter des actions introduit des risques de sécurité qui dépassent ceux des applications conversationnelles classiques. Dans le contexte de la messagerie électronique, un message malveillant peut notamment tenter de détourner les instructions de l'agent, de provoquer une action non autorisée ou d'obtenir la divulgation de données sensibles.
+
+Le projet AgentShield AI propose une architecture de protection multicouche appliquée à un agent autonome de traitement et de réponse aux e-mails. Cette architecture repose sur quatre mécanismes complémentaires : le Guard A pour la détection des injections directes, le Guard B pour les injections indirectes provenant de contenus externes, le Guard C pour le contrôle des appels d'outils et le Guard D pour la prévention des fuites de données. Un Phishing Guard spécialisé complète le dispositif. La démarche associe des règles déterministes, des modèles d'apprentissage automatique, des Transformers préentraînés et des politiques de décision adaptées aux risques.
+
+Les expérimentations comparent plusieurs configurations en tenant compte de la précision, du rappel, du F1-score, du taux de faux positifs et de la latence. Pour le Guard A, la régression logistique associée à TF-IDF atteint un F1-score de 93,73\,\% sur la campagne de développement élargie. Le Phishing Guard évolue vers une architecture hybride combinant un SVM, des heuristiques techniques et ModernBERT adapté par LoRA. Sur un corpus comparatif de 2 889 courriels, cette configuration atteint un F1-score de 94,40\,\% et un taux de faux positifs de 0,63\,\%. Pour le Guard D, GLiNER multi v2.1 est retenu expérimentalement après calibration, sans être activé par défaut.
+
+Ces résultats mettent en évidence l'intérêt de combiner des mécanismes complémentaires plutôt que de confier la sécurité au seul modèle génératif. Les limites de généralisation, les différences de protocoles et l'état de validation des composants sont explicités. Une évaluation indépendante et des tests de bout en bout restent nécessaires pour caractériser la robustesse opérationnelle de la plateforme.
+
+\medskip
+\noindent\textbf{Mots-clés :} agents IA autonomes, cybersécurité, injection de prompts, phishing, apprentissage automatique, DLP, ModernBERT, LoRA.

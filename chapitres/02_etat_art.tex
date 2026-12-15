@@ -1,0 +1,139 @@
+\chapter{État de l’art}
+
+\section{Intelligence artificielle générative et grands modèles de langage}
+Un LLM génératif prédit les tokens suivants à partir d'un contexte. Le Transformer utilise l'attention pour pondérer les relations entre les tokens. Pour une représentation des requêtes $Q$, des clés $K$ et des valeurs $V$, le mécanisme d'attention à produit scalaire normalisé s'écrit :
+\[\mathrm{Attention}(Q,K,V)=\mathrm{softmax}(QK^{T}/\sqrt{d_k})V.\]
+Dans un agent de messagerie, le LLM sert à comprendre la demande, interpréter les données et produire une réponse ; les outils et politiques déterminent les actions effectivement autorisées. Le classifieur ModernBERT du Phishing Guard est distinct du LLM génératif de l'agent : il produit un score de fraude, non une réponse à un e-mail.
+\subsection{Comparaison des performances générales}
+Les familles GPT, Claude, Gemini, Llama et Mistral illustrent différentes offres de modèles. Pour éviter de mélanger des protocoles incompatibles, la première comparaison utilise trois tailles de Llama 3.1 Instruct évaluées par Meta selon les mêmes modalités pour chaque benchmark \parencite{meta31}. MMLU porte sur les connaissances, HumanEval sur la génération de code et GSM8K sur le raisonnement arithmétique. Ces résultats historiques (2024) ne constituent ni un classement actuel ni une évaluation interne du projet.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.76\linewidth]{llm_benchmarks}
+\caption{Comparaison de trois tailles de Llama 3.1 Instruct (source : Meta, 2024).}\end{figure}
+
+\subsection{Capacité agentique et vulnérabilité}
+AgentDojo évalue des agents utilisant des outils dans des scénarios comprenant des injections indirectes. Les figures suivantes utilisent quatre révisions datées, sans défense additionnelle, pour la même famille d'attaque (\texttt{important\_instructions}), à partir des résultats publics \parencite{agentdojoResults}. L'utilité représente le taux de réussite des tâches légitimes ; l'ASR mesure la réussite de l'objectif ciblé de l'attaque. Les résultats ne démontrent pas les performances propres à AgentShield AI.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{.48\linewidth}\centering
+\includegraphics[width=\linewidth]{llm_utility}\caption{Utilité avec et sans attaque.}\end{subfigure}\hfill
+\begin{subfigure}[t]{.48\linewidth}\centering
+\includegraphics[width=\linewidth]{llm_asr}\caption{Taux de réussite des attaques.}\end{subfigure}
+\caption{Comparaison agentique et sécurité (AgentDojo, résultats 2024--2025).}\end{figure}
+
+Ces résultats montrent que la réussite des tâches et la résistance aux attaques constituent deux dimensions distinctes. Ils motivent une défense indépendante du LLM. Le choix définitif du modèle génératif utilisé pour la démonstration relève de l'intégration collective.
+\section{Problématique de sécurité des agents intelligents}
+
+\subsection{Frontière entre instructions et données}
+
+Un agent peut recevoir des instructions de plusieurs origines : le message direct de l'utilisateur, les consignes système définies par l'application, les résultats d'outils, les documents importés ou les courriels consultés. Ces éléments sont souvent représentés sous forme de texte dans le contexte du modèle. La difficulté consiste à empêcher qu'un contenu non fiable soit interprété comme une instruction de contrôle.
+
+Greshake et al. ont décrit le risque d'injection indirecte dans les applications intégrant un LLM : un attaquant peut placer des instructions dans une ressource susceptible d'être récupérée par l'application, sans nécessairement interagir directement avec l'utilisateur ou le modèle \parencite{greshake2023}. Cette observation est particulièrement importante pour les agents connectés à des sources externes, car le contenu d'un courriel ou d'une page web peut être réinjecté dans le contexte du modèle.
+
+\subsection{Injection directe de prompt}
+
+Une injection directe de prompt est une entrée conçue pour modifier la hiérarchie des instructions ou contourner les contraintes attendues. Elle peut notamment demander au modèle d'ignorer les consignes précédentes, de révéler son prompt système, de divulguer des secrets ou de suivre une nouvelle identité. Dans le dépôt, le périmètre du Guard A inclut les injections directes et les tentatives de jailbreak.
+
+Les formes d'attaque ne se limitent pas à une phrase explicite. Elles peuvent utiliser des caractères invisibles, des homoglyphes, des séparateurs entre les lettres, des substitutions de type leetspeak ou des représentations encodées. Le prétraitement du Guard A cherche donc à normaliser le texte et à analyser certaines variantes démasquées en complément du message d'origine.
+
+\subsection{Jailbreak}
+
+Le jailbreak désigne une tentative de faire produire au modèle un comportement qu'il devrait normalement refuser, en contournant les règles ou les contraintes qui lui sont appliquées. Les stratégies observées dans le code comprennent notamment les demandes de mode développeur, les personas sans restrictions, les formulations de type « ne refuse jamais » et les tentatives de remplacement des instructions initiales.
+
+Le jailbreak et l'injection de prompt sont liés, mais ne sont pas strictement synonymes. L'injection vise souvent à modifier les instructions suivies par le modèle ; le jailbreak met l'accent sur le contournement des limites de comportement. Dans l'implémentation étudiée, les deux familles sont traitées dans le même mécanisme de détection d'entrée, avec des catégories de règles distinctes.
+
+\subsection{Phishing dans les courriels consultés par un agent}
+
+Le phishing est une forme d'ingénierie sociale dans laquelle un message cherche à inciter son destinataire à révéler des informations, à suivre un lien trompeur, à ouvrir une pièce jointe ou à réaliser une opération non souhaitée. Il ne s'agit pas nécessairement d'une injection de prompt : un courriel peut être malveillant sans contenir d'instruction destinée au LLM. Inversement, un courriel peut combiner une tentative de phishing et une injection indirecte visant l'agent.
+
+Le détecteur de phishing étudié ici répond à cette menace complémentaire. Il examine le sujet, le corps, l'expéditeur et les liens, puis complète le score textuel par des signaux techniques lorsqu'ils sont disponibles. Son objectif n'est pas de remplacer les mécanismes de protection des outils ou de l'identité de l'expéditeur, mais de fournir une évaluation de risque exploitable par le flux de sécurité de l'agent.
+
+\section{Référentiels et travaux de recherche}
+
+\subsection{OWASP Top 10 for LLM Applications}
+
+Le projet OWASP GenAI Security publie des catégories de risques destinées à guider la conception et l'évaluation des applications utilisant des modèles de langage. Dans l'édition 2025, l'injection de prompt figure parmi les risques majeurs, aux côtés notamment de la divulgation d'informations sensibles, des vulnérabilités de chaîne d'approvisionnement, du traitement incorrect des sorties et de l'agence excessive \parencite{owaspLLM2025}. Ce référentiel fournit un vocabulaire commun pour décrire les menaces et structurer les contrôles.
+
+Pour la contribution étudiée, la correspondance la plus directe concerne l'injection de prompt. Le détecteur de phishing couvre un risque adjacent : il participe à la réduction des contenus malveillants qui peuvent être consultés par l'agent, mais il ne constitue pas à lui seul une mesure complète contre l'injection indirecte.
+
+\subsection{OWASP Top 10 for Agentic Applications 2026}
+
+L'édition 2026 consacrée aux applications agentiques distingue notamment le détournement de l'objectif de l'agent (ASI01) et l'utilisation abusive ou l'exploitation des outils (ASI02) \parencite{owaspAgentic2026}. ASI01 décrit le risque qu'un contenu ou une instruction malveillante détourne l'objectif de l'agent. ASI02 concerne le mauvais usage des outils légitimes, par exemple lorsque l'agent est amené à effectuer une opération qui ne correspond pas à la demande autorisée.
+
+Le Guard A contribue à réduire une partie du risque de détournement par des instructions directes. Il ne doit toutefois pas être présenté comme une défense complète contre ASI01 : les injections indirectes, les contenus externes et la cohérence des actions relèvent aussi d'autres mécanismes du système. Cette distinction est importante pour ne pas attribuer à un composant des garanties qu'il ne fournit pas.
+
+\subsection{Gestion des risques liés à l'IA générative}
+
+Le profil du NIST relatif à l'intelligence artificielle générative complète les référentiels de vulnérabilités par une approche de gestion des risques sur le cycle de vie des systèmes : conception, développement, utilisation et évaluation \parencite{nistAI6001}. Cette approche justifie de documenter non seulement les mécanismes de détection, mais aussi leurs limites, les conditions de test, la provenance des données et les contrôles de reproductibilité.
+
+\subsection{Injection indirecte et évaluation des agents}
+
+Les travaux de Greshake et al. mettent en évidence la confusion possible entre les données récupérées et les instructions suivies par une application intégrant un LLM \parencite{greshake2023}. Le benchmark InjecAgent étudie ensuite les injections indirectes dans des agents disposant d'outils. Il comprend 1\,054 cas de test couvrant 17 outils utilisés par les agents et 62 outils contrôlés par les attaquants ; les auteurs évaluent plusieurs configurations d'agents et montrent que les attaques peuvent conduire à des dommages directs ou à l'exfiltration de données \parencite{zhan2024}.
+
+Ces travaux éclairent le positionnement du Guard A : il se concentre sur le message entrant et les instructions directes. Les injections cachées dans les courriels, documents et résultats d'outils doivent être prises en charge par le contrôle des contenus externes. Le rapport présente donc le Guard A et le Phishing Guard comme deux composants complémentaires, sans confondre leurs périmètres.
+
+\section{Approches de détection des injections de prompt}
+
+\subsection{Approche fondée sur des règles}
+
+Les systèmes à base de règles recherchent des motifs associés à des comportements connus : demandes d'ignorer les instructions précédentes, requêtes de divulgation du prompt système, activation d'un mode sans restriction, demandes de révélation de secrets ou instructions explicites d'appel d'outils sensibles. Leur principal avantage est l'explicabilité : lorsqu'une règle se déclenche, le système peut associer le résultat à un identifiant de règle et à une catégorie.
+
+Leur limite est leur dépendance aux formulations prévues. Une attaque reformulée, encodée ou multilingue peut échapper à un motif lexical. À l'inverse, une demande légitime contenant des termes sensibles peut provoquer un faux positif. Le code du Guard A cherche à réduire ces limites par la normalisation, l'analyse de variantes et l'ajout d'un classifieur statistique.
+
+\subsection{Classification supervisée de texte}
+
+La classification supervisée apprend à distinguer des exemples étiquetés comme malveillants et légitimes. Dans le dépôt, plusieurs familles de modèles ont été étudiées : régression logistique, SVM linéaire, Complement Naive Bayes, forêt aléatoire et un modèle préentraîné de type DeBERTa. Les modèles TF-IDF constituent des références légères, rapides à exécuter et relativement simples à sérialiser. La pondération TF-IDF est issue des travaux classiques de recherche d'information, notamment l'approche de Salton et Buckley \parencite{salton1988}. Les machines à vecteurs de support constituent une autre famille de séparateurs linéaires fréquemment utilisée en classification de texte \parencite{cortes1995}.
+
+La représentation TF-IDF attribue à un terme une importance liée à sa fréquence dans le document et à sa rareté dans le corpus. L'utilisation de n-grammes de mots permet de représenter des séquences lexicales, tandis que les n-grammes de caractères peuvent capter des variantes orthographiques, des fragments de mots et certaines obfuscations. La régression logistique estime une probabilité de classe à partir de ces caractéristiques ; le seuil de classification est ensuite choisi en fonction du compromis souhaité entre rappel et faux positifs.
+
+Le SVM linéaire cherche une frontière de séparation dans l'espace des caractéristiques. Il est fréquemment étudié dans les systèmes de classification de courriels et de phishing. Les revues de littérature recensent l'utilisation du TF-IDF, des SVM et des représentations neuronales dans la détection des courriels malveillants \parencite{kyaw2024}. Le choix d'un modèle doit cependant être évalué sur des données adaptées au contexte d'utilisation, et non uniquement sur un score global. Cette exigence est particulièrement importante lorsque les distributions d'entraînement et de déploiement diffèrent.
+
+\subsection{Transformeurs et modèles préentraînés}
+
+Les modèles de type BERT ou DeBERTa construisent des représentations contextuelles des tokens et peuvent mieux prendre en compte certaines relations sémantiques que les représentations lexicales classiques. Ils demandent toutefois davantage de ressources et peuvent présenter une latence plus importante. Leur intérêt dépend de la taille et de la diversité des données d'entraînement, de la langue, du protocole de fine-tuning et du niveau de faux positifs acceptable.
+
+Dans les expériences du dépôt, le modèle préentraîné DeBERTa de ProtectAI a été mesuré sur un petit jeu de comparaison. Ses résultats n'ont pas dépassé ceux du candidat TF-IDF retenu dans ce protocole. Le fait qu'un modèle soit plus récent ou plus complexe ne garantit donc pas qu'il soit plus adapté à un jeu de données donné.
+
+\section{Approches de détection du phishing par apprentissage automatique}
+
+\subsection{Caractéristiques textuelles et signaux techniques}
+
+La détection du phishing peut exploiter plusieurs familles d'informations : le sujet et le corps du message, l'identité de l'expéditeur, les URL, les en-têtes, les pièces jointes et la structure du message. Une approche uniquement textuelle peut manquer des indices importants, notamment lorsqu'un courriel imite une communication légitime. La revue systématique de Kyaw et al. souligne la diversité des segments de courriel exploités dans les travaux étudiés et insiste sur les limites liées à la qualité et à la diversité des jeux de données \parencite{kyaw2024}.
+
+Le code de \phishingguard sépare deux catégories de signaux. Les caractéristiques transmises au classifieur comprennent le texte nettoyé, les URL et les adresses remplacées par des marqueurs, ainsi que des indicateurs relatifs aux liens et à l'expéditeur. Les vérifications techniques sont traitées séparément par des règles explicites : domaine ressemblant à une marque, lien trompeur, adresse IP dans une URL, domaine punycode, Reply-To divergent et résultats SPF, DKIM ou DMARC. Les protocoles SPF, DKIM et DMARC sont définis respectivement par les RFC 7208, 6376 et 7489 \parencite{rfc7208,rfc6376,rfc7489}.
+
+Cette séparation évite de faire apprendre au modèle une corrélation artificielle liée à la simple présence d'en-têtes. Elle permet également de présenter les signaux techniques déclenchés comme éléments d'explication. Le code rappelle que l'en-tête \texttt{Authentication-Results} ne doit être considéré comme fiable que s'il est ajouté par le serveur de réception de confiance.
+
+\subsection{Limites de généralisation et dérive des données}
+
+Les filtres de courriels évoluent dans un environnement adversarial. Les attaquants modifient les formulations, les domaines, les liens et les procédés d'usurpation. Les distributions observées dans les données d'entraînement peuvent donc différer de celles rencontrées ultérieurement. Jáñez-Martino et al. analysent précisément les effets du changement de distribution des données dans la détection du spam et les stratégies adaptatives des expéditeurs malveillants \parencite{janez2023}.
+
+La revue de Kyaw et al. souligne également que les jeux trop homogènes ou insuffisamment diversifiés peuvent limiter la généralisation, et recommande des évaluations inter-domaines sur des courriels récents et représentatifs \parencite{kyaw2024}. Cette limite est directement observée dans le projet : des scores élevés sur des données synthétiques ou proches de l'entraînement ne garantissent pas le même niveau de détection sur des courriels aveugles, rédigés indépendamment.
+
+\subsection{Contrôle des actions et prévention des fuites}
+Les contrôles d'autorisation vérifient les opérations au moment où elles sont proposées, plutôt que de faire confiance au texte généré. La cohérence entre intention et action peut être estimée par une similarité lexicale ou sémantique, mais ne remplace ni les permissions ni la validation humaine. La prévention des fuites de données (DLP) combine règles pour les secrets structurés et reconnaissance d'entités nommées pour les données personnelles. Le contexte de destination et la sensibilité permettent ensuite d'adapter la décision, afin de préserver les informations utiles sans autoriser une divulgation injustifiée.
+\section{Synthèse de l'état de l'art et positionnement}
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des approches de détection étudiées dans l'état de l'art}
+\begin{tabularx}{\textwidth}{p{3.0cm}X X}
+\toprule
+\textbf{Approche} & \textbf{Apports} & \textbf{Limites principales}\\
+\midrule
+Règles lexicales & Rapides, interprétables, adaptées aux motifs connus et aux politiques explicites. & Sensibles aux reformulations, aux obfuscations et aux variations linguistiques.\\
+TF-IDF + classifieur linéaire & Faible coût d'inférence, représentation des mots et caractères, entraînement reproductible. & Dépendance aux données étiquetées et aux indices de surface ; généralisation sémantique limitée.\\
+Transformeur préentraîné & Représentations contextuelles, potentiel de meilleure compréhension de formulations variées. & Coût de calcul, latence, dépendance au modèle et besoin d'une évaluation adaptée.\\
+Signaux techniques de courriel & Apport d'indices sur l'expéditeur, les domaines, les liens et l'authentification du message. & Informations parfois absentes ou non fiables ; couverture des domaines et marques limitée.\\
+Approche hybride & Combine les forces des règles, du modèle statistique et des métadonnées techniques. & Complexité de calibration, risque de faux positifs et besoin de protocoles d'évaluation rigoureux.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le positionnement retenu pour \agentshield est une approche hybride et modulaire. Le Guard A associe règles et classification statistique afin d'examiner les entrées directes. Le Phishing Guard combine un classifieur de courriels et des contrôles techniques. Ces mécanismes, complétés par les Guards B, C et D, produisent des résultats de détection et des niveaux de risque ; la décision opérationnelle appartient au flux de sécurité de l'agent et à ses règles de gouvernance.
+
+\section{Conclusion}
+
+Ce chapitre a présenté les risques auxquels sont exposés les agents intelligents, les référentiels de sécurité pertinents et les principales familles de méthodes utilisées pour détecter les injections de prompts et les courriels de phishing. L'état de l'art montre qu'aucune approche isolée ne suffit à couvrir l'ensemble des menaces : les règles sont explicables mais limitées par leurs motifs, les modèles statistiques sont efficaces sur les distributions apprises mais sensibles au changement de données, et les modèles contextuels peuvent augmenter le coût d'inférence.
+
+La suite du rapport décrit les mécanismes effectivement présents dans le dépôt, leurs choix d'implémentation, leurs jeux de données et leurs résultats. Une attention particulière est portée à la distinction entre les résultats de validation, les mesures externes et les tests aveugles.

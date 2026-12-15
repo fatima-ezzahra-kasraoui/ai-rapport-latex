@@ -1,0 +1,203 @@
+\chapter{Conception et optimisation du Phishing Guard}
+\section{Architecture et première version}
+Le Phishing Guard analyse les courriels lus par l’agent. Il distingue la fraude du contenu légitime, ce qui complète la détection des instructions injectées par le Guard B. La V1 combine TF-IDF de mots et de caractères, Linear SVM calibré et heuristiques techniques : domaines ressemblants, incohérences d’identité, liens trompeurs, Reply-To et résultats SPF, DKIM et DMARC lorsqu’ils sont disponibles. Le résultat \texttt{PhishingAssessment} contient le score, les signaux et le niveau de risque. Les modèles et politiques sont séparés afin de ne pas confondre détection et blocage.
+\begin{table}[htbp]\centering\small\caption{Diagnostic initial sur 484 e-mails (322 légitimes et 162 positifs).}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Règles seules&100\%&18,52\%&31,25\%&0\%\\ ML seul&78,95\%&46,30\%&58,37\%&6,21\%\\ V1 hybride&81,31\%&53,70\%&64,68\%&6,21\%\\\bottomrule\end{tabular}\end{table}
+La faible couverture des règles et les 75 faux négatifs de V1 hybride motivent l’enrichissement des données et la recherche d’un modèle sémantique. Les résultats des sections suivantes proviennent de la synthèse expérimentale du 15 décembre et, pour la configuration finale, du manifeste V4 du nouveau dépôt.
+\subsection{Représentation et analyse des signaux techniques}
+Dans une campagne historique distincte du corpus V2 présenté plus loin, les données externes importées complètent le jeu synthétique. Le rapport de sélection du 5 décembre 2026 indique 17\,064 messages d'entraînement, dont 11\,277 messages provenant de corpus externes et 5\,787 exemples synthétiques. Les corpus documentés comprennent notamment CEAS-08, phishing\_pot, Enron, Nazario, Nigerian et un corpus bilingue anglais/arabe. Les données réelles sont séparées des exemples synthétiques dans les résultats afin d'observer les écarts entre origines.
+
+Le texte donné au modèle est construit de façon identique à l'entraînement et à l'inférence par \pathfile{phishing_features.py}. Le sujet et le corps sont normalisés, les URL et adresses électroniques sont remplacées par des marqueurs, puis des jetons décrivent certains signaux : absence ou présence de liens, domaine ressemblant à une marque, expéditeur de messagerie gratuite, punycode ou extension suspecte. Cette représentation réduit la dépendance à des valeurs brutes très spécifiques tout en conservant des informations utiles sur la structure du message.
+
+\subsection{Caractéristiques et signaux techniques}
+
+Les caractéristiques textuelles sont complétées par des vérifications déterministes. Le code examine notamment :
+\begin{itemize}
+  \item les URL utilisant une adresse IP, un raccourcisseur ou un domaine à extension suspecte ;
+  \item les domaines en punycode ou les sous-domaines anormalement profonds ;
+  \item les domaines ressemblant à ceux de marques connues, notamment par substitution ou faute de frappe ;
+  \item les écarts entre le domaine de l'expéditeur, les marques mentionnées et les domaines des liens ;
+  \item les en-têtes Reply-To et Authentication-Results lorsqu'ils sont disponibles ;
+  \item les résultats SPF, DKIM et DMARC.
+\end{itemize}
+
+Les signaux sont répartis entre indices forts et indices d'appui. Un lien qui affiche une marque connue tout en menant vers un autre domaine, un domaine d'expéditeur ressemblant à une marque ou un échec DMARC peuvent justifier un avertissement fort. Un échec SPF sans DKIM valide ou un Reply-To divergent vers une messagerie gratuite agit plutôt comme signal complémentaire. Le code précise qu'un résultat SPF/DKIM/DMARC n'est interprétable que si les en-têtes proviennent d'une source de réception fiable ; un expéditeur peut fabriquer des en-têtes qui ne sont pas ajoutés par l'infrastructure de confiance.
+
+\begin{figure}[htbp]\centering\input{figures/uml_phishing.tex}\caption{Diagramme de classes simplifié du détecteur historique, conservé comme composante ML de la V4.}\end{figure}
+\section{Collecte et préparation des données}
+L’audit d’un corpus public de 200 000 messages a révélé 80,073\,\% de lignes entièrement dupliquées et seulement 30 corps distincts. Il a donc été écarté de l’entraînement. Cinq sources complémentaires de Zenodo (Enron, Ling, Nazario, Nigerian Fraud et SpamAssassin) ont été étudiées ; CEAS-08 était déjà référencé et n’a pas été réimporté. Sur 11 565 exemples sélectionnés, 513 redondants ont été éliminés. Les annotations binaires sont harmonisées, les recouvrements contrôlés et les partitions tracées par SHA-256. Certaines catégories positives couvrent la fraude au sens large.
+\begin{table}[htbp]\centering\caption{Composition du corpus enrichi.}\begin{tabular}{lrrrr}\toprule Source & Train & Dev & Test & Total\\\midrule Synthétique&5787&1087&1144&8018\\ Bilingue&418&90&88&596\\ Zenodo&7736&1659&1657&11052\\\midrule Total&13941&2836&2889&19666\\\bottomrule\end{tabular}\end{table}
+Les données comprennent du français, de l’anglais, de l’arabe et de l’espagnol ; une partie des exemples Zenodo n’est pas annotée par langue. La qualité des partitions importe davantage que le volume brut. Les exemples de développement servent au réglage, tandis que le test comparatif est réutilisé pour comparer les versions, ce qui limite son indépendance.
+\subsection{Audit quantitatif des sources}
+\begin{table}[htbp]\centering\caption{Volumes initiaux des corpus publics étudiés sur Zenodo.}\begin{tabular}{lr}\toprule Corpus & Exemples\\\midrule CEAS-08&39154\\ Enron&29767\\ Ling&2859\\ Nazario&1565\\ Nigerian Fraud&3332\\ SpamAssassin&5809\\\midrule Total&82486\\\bottomrule\end{tabular}\end{table}
+Le volume initial ne représente pas le volume effectivement utilisé : la sélection des messages, le contrôle des doublons et l'exclusion des sources déjà importées réduisent l'ensemble. La partition Zenodo finale comprend 7 856 messages légitimes et 3 196 positifs. La déduplication doit précéder l'évaluation pour limiter la mémorisation de formulations communes entre partitions. Une absence de doublons exacts ne suffit néanmoins pas à écarter les recouvrements sémantiques.
+\section{V2 : optimisation du Machine Learning}
+Le pipeline combine des unigrammes et bigrammes de mots (60 000 caractéristiques au maximum), des n-grammes de caractères de longueur 2 à 5 (120 000 au maximum) et des indicateurs techniques. Six configurations sont entraînées avec une graine de 42. La partition Dev est subdivisée en deux ensembles de 1 418 exemples, l’un pour la calibration et l’autre pour la mesure.
+\begin{table}[htbp]\centering\small\caption{Sélection ML sur le corpus de développement.}\begin{tabular}{lrrrr}\toprule Modèle & Précision & Rappel & F1 & FPR\\\midrule SVM V1&94,08\%&57,66\%&71,50\%&1,95\%\\ Linear SVM V2&95,45\%&97,18\%&96,30\%&2,49\%\\ LogReg C=4&96,99\%&97,58\%&97,29\%&1,63\%\\ LogReg C=0,5&95,98\%&96,17\%&96,07\%&2,17\%\\ Complement NB&97,29\%&86,69\%&91,68\%&1,30\%\\ SGD&96,94\%&89,52\%&93,08\%&1,52\%\\ Random Forest&94,46\%&92,74\%&93,59\%&2,93\%\\\bottomrule\end{tabular}\end{table}
+La régression logistique C=4 est la meilleure sous la contrainte de FPR inférieur à 2\,\% sur ce jeu. Cependant, sur les 484 e-mails de diagnostic, son F1 tombe à 57,78\,\% et son FPR monte à 9,32\,\%. Cette différence illustre la dépendance à la distribution des données ; le SVM V1 demeure la composante ML de la fusion finale.
+\section{V3 : introduction du Deep Learning}
+Le modèle préentraîné \texttt{Horizon-Labs/phishing-scam-detector-base}, fondé sur ModernBERT, contient 307 532 547 paramètres et produit trois classes : Legitimate, Spam et Fraud. Il est évalué sur CPU. Contrairement à TF-IDF, ses représentations contextuelles permettent d’exploiter les relations sémantiques entre les tokens. Sur le diagnostic de 484 messages, son F1 est de 89,02\,\% au seuil 0,5 (FPR 6,21\,\%) et de 79,56\,\% au seuil 0,9 (FPR 0,93\,\%). La fusion conditionnelle réduit ce compromis :
+\[D=(S_{DL}\geq 0,9)\lor[(S_{DL}\geq 0,5)\land D_{ML}].\]
+Ici, $D_{ML}$ est la décision du SVM hybride et $S_{DL}$ le score de fraude. Sur les 484 exemples, le F1 V3 atteint 85,62\,\% et le FPR 1,55\,\%. Sur le corpus comparatif plus large, le rappel V3 reste insuffisant, motivant une adaptation du Transformer.
+\subsection{Influence du seuil de classification}
+Le modèle a été évalué sur les 484 e-mails de diagnostic à différents
+seuils.
+
+\begin{table}[htbp]\centering\small\caption{Évaluation du modèle préentraîné}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Seuil & Précision & Recall & F1-score & FPR \\
+\midrule
+
+0,5 & 87,95 \% & 90,12 \% & 89,02 \% & 6,21 \% \\
+0,7 & 91,45 \% & 85,80 \% & 88,54 \% & 4,04 \% \\
+0,8 & 93,33 \% & 77,78 \% & 84,85 \% & 2,80 \% \\
+0,9 & 97,32 \% & 67,28 \% & 79,56 \% & 0,93 \% \\
+0,95 & 100 \% & 58,02 \% & 73,44 \% & 0 \% \\
+\bottomrule
+\end{tabular}\end{table}
+
+Le modèle préentraîné présente une amélioration importante du rappel par
+rapport au SVM initial. Toutefois, l'utilisation d'un seuil unique
+impose un compromis entre la détection des attaques et les fausses
+alertes.
+
+\begin{figure}[htbp]\centering\includegraphics[width=.80\linewidth]{v4_tradeoff.png}\caption{Compromis entre rappel et fausses alertes selon les configurations de détection.}\end{figure}
+\section{V4 : adaptation personnalisée par LoRA}
+LoRA réduit le coût du fine-tuning en gelant les matrices préentraînées $W_0$ et en entraînant une correction de faible rang \parencite{huLoRA} :
+\[ W=W_0+\frac{\alpha}{r}BA. \]
+Les 22 projections Wqkv de ModernBERT reçoivent des adaptateurs de rang 8 et de facteur alpha 16. Les 540 672 paramètres entraînables représentent environ 0,1755\,\% du modèle adapté. Le modèle d’origine conserve ses trois sorties ; pour exploiter les annotations binaires, les logits Legitimate et Spam sont regroupés par LogSumExp, puis une entropie croisée est appliquée aux deux logits fraude/non-fraude. Cette stratégie ne valide pas séparément la classification du spam.
+\subsection{Adaptation des projections d'attention}
+Le mécanisme d'attention utilise des projections de requêtes, de clés et de valeurs. Les couches Wqkv réunissent ces projections. Pour une matrice de dimension $d_{out}\times d_{in}$, les adaptateurs $A\in\mathbb{R}^{r\times d_{in}}$ et $B\in\mathbb{R}^{d_{out}\times r}$ introduisent $r(d_{in}+d_{out})$ paramètres au lieu de modifier les $d_{in}d_{out}$ paramètres originaux. Le rang choisi est faible afin de limiter le coût de calcul sur CPU.
+\begin{table}[htbp]\centering\caption{Inventaire des couches linéaires auditées de ModernBERT.}\begin{tabular}{lr}\toprule Couche & Nombre\\\midrule Wqkv &22\\ Wo &44\\ Wi &22\\ Dense &1\\ Classifier &1\\\bottomrule\end{tabular}\end{table}
+\subsection{Fonction objectif}
+La transformation des trois logits en deux catégories conserve la probabilité totale attribuée aux classes non frauduleuses :
+\[z_0=\log(e^{z_{legitimate}}+e^{z_{spam}}),\qquad z_1=z_{fraud}.\]
+La probabilité de fraude est $p_1=e^{z_1}/(e^{z_0}+e^{z_1})$. Pour une annotation binaire $y$, la perte s'écrit $\mathcal L=-y\log p_1-(1-y)\log(1-p_1)$. Cette formulation est équivalente à l'entropie croisée sur les deux logits regroupés ; elle ne nécessite pas d'annotations artificielles de spam.
+\subsection{Configuration de l'entraînement}
+\begin{table}[htbp]\centering\small\caption{Configuration du fine-tuning V4 sur CPU.}\begin{tabular}{ll}\toprule Paramètre & Valeur\\\midrule Exemples train / Dev &768 / 360\\ Époques / updates &2 / 192\\ Rang / alpha / dropout &8 / 16 / 0,05\\ Longueur maximale &256 tokens\\ Batch / accumulation &1 / 8\\ Optimiseur / taux &AdamW / 0,0001\\ Graine / gradient clipping &42 / 1,0\\ Durée rapportée &994,79 s\\\bottomrule\end{tabular}\end{table}
+L’entraînement est équilibré entre classes (384 exemples de chaque classe) et sources (256 exemples par source). Une expérience pilote de 64 exemples a d’abord confirmé que les adaptateurs étaient effectivement modifiés et sauvegardés. La perte diminue globalement durant les deux époques ; cette évolution ne suffit cependant pas à exclure le surapprentissage.
+\subsection{Expérience pilote}
+Avant l'entraînement principal, une expérience pilote a été réalisée
+pour vérifier la faisabilité technique de l'approche LoRA sur CPU.
+
+\begin{table}[htbp]\centering\small\caption{Expérimentation pilote du fine-tuning}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Paramètre & Valeur \\
+\midrule
+
+Échantillons d'entraînement & 64 \\
+Échantillons Dev & 60 \\
+Époques & 1 \\
+Mises à jour de l'optimiseur & 8 \\
+Paramètres entraînables & 540 672 \\
+Tenseurs LoRA modifiés & 44 \\
+Durée d'entraînement & 33,16 secondes \\
+\bottomrule
+\end{tabular}\end{table}
+
+Les résultats obtenus au seuil de 0,5 sont les suivants :
+
+\begin{table}[htbp]\centering\small\caption{Expérimentation pilote du fine-tuning}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Indicateur & Avant adaptation & Après adaptation \\
+\midrule
+
+Précision & 100 \% & 96,43 \% \\
+Recall & 83,33 \% & 90,00 \% \\
+F1-score & 90,91 \% & 93,10 \% \\
+FPR & 0 \% & 3,33 \% \\
+\bottomrule
+\end{tabular}\end{table}
+
+Au seuil de 0,9, le F1-score est passé de 72,34 \% à 80 \%, sans faux
+positif supplémentaire.
+
+Cette première expérimentation a confirmé :
+
+\begin{itemize}
+\tightlist
+\item
+  La faisabilité de l'entraînement sur CPU.
+\item
+  La modification effective des paramètres LoRA.
+\item
+  La sauvegarde des adaptateurs.
+\item
+  La possibilité d'améliorer les performances du modèle original.
+\end{itemize}
+
+La faible taille de l'échantillon ne permet toutefois pas de considérer ces résultats comme définitifs.
+
+\subsection{Apprentissage principal}
+La sélection de 768 messages d'entraînement comprend 256 exemples de chacune des sources Synthetic, Bilingual et Zenodo. Les 360 exemples Dev se répartissent respectivement en 140, 80 et 140 messages. Avec deux époques et une accumulation de huit gradients, 192 mises à jour de l'optimiseur sont rapportées. Le modèle adapté possède 308 073 219 paramètres, dont seuls les 540 672 paramètres LoRA sont entraînés.
+\begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_loss.png}\caption{Évolution de la perte d’entraînement LoRA, par groupes de 64 exemples.}\end{figure}
+\begin{table}[htbp]\centering\small\caption{Comparaison avant/après adaptation sur les mêmes 360 exemples Dev, seuil 0,5.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Horizon original&98,62\%&79,44\%&88,00\%&1,11\%\\ LoRA époque 1&98,77\%&89,44\%&93,88\%&1,11\%\\ LoRA époque 2&98,24\%&92,78\%&95,43\%&1,67\%\\\bottomrule\end{tabular}\end{table}
+\section{Calibration, sélection et évaluation comparative}
+Les seuils sont explorés sur Dev. Pour le DL seul, le checkpoint E2 au seuil 0,35 donne un F1 de 96,02\,\% et un FPR de 1,67\,\%, mais atteint 7,5\,\% de FPR sur le sous-corpus bilingue. Plusieurs configurations sont donc comparées sur 2 889 messages : 1 892 légitimes et 997 positifs. Les seuils ont été fixés avant cette campagne, mais le jeu est réutilisé entre les versions ; les scores ne constituent pas une estimation finale indépendante.
+\begin{table}[htbp]\centering\small\caption{Comparaison sur le même corpus de 2 889 messages.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule V1 SVM hybride&93,06\%&59,18\%&72,35\%&2,33\%\\ Horizon original&93,80\%&77,43\%&84,84\%&2,70\%\\ V3 hybride&100\%&63,89\%&77,97\%&0\%\\ V4 E1 Security&98,59\%&84,05\%&90,74\%&0,63\%\\ V4 E2 Performance&95,14\%&94,28\%&94,71\%&2,54\%\\ V4 E1 Hybrid&99,50\%&80,44\%&88,96\%&0,21\%\\ \textbf{V4 E2 Hybrid}&\textbf{98,69\%}&\textbf{90,47\%}&\textbf{94,40\%}&\textbf{0,63\%}\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_comparison.png}\caption{Comparaison des configurations de phishing sur le corpus commun.}\end{figure}
+V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
+\begin{table}[htbp]\centering\caption{Matrices de confusion sur le corpus comparatif.}\begin{tabular}{lrrrr}\toprule & TP & TN & FP & FN\\\midrule V1 hybride&590&1848&44&407\\ V4 E2 hybride&902&1880&12&95\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=.72\linewidth]{v4_corpus.png}\caption{F1-score par source : données synthétiques, bilingues et Zenodo.}\end{figure}
+Le gain de généralisation est particulièrement visible sur les corpus bilingue (42,86 à 95,45\,\%) et Zenodo (38,69 à 94,84\,\%). Le score synthétique diminue de 97,22 à 93,84\,\%. Le FPR bilingue reste de 4,55\,\%, malgré le FPR global favorable. Une validation spécifique du darija, des messages modernes et des données indépendantes demeure nécessaire. La différence de longueur maximale entre le modèle original (384 tokens dans le benchmark final) et V4 (256) limite l’attribution des gains au seul fine-tuning.
+\subsection{Performances multilingues}\label{performances-multilingues}
+
+\begin{table}[htbp]\centering\small\caption{Performances multilingues}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Langue & F1-score & Recall & FPR \\
+\midrule
+
+Arabe & 96,35 \% & 93,62 \% & 0,53 \% \\
+Anglais & 90,77 \% & 83,69 \% & 0,51 \% \\
+Espagnol & 95,58 \% & 91,53 \% & 0 \% \\
+Français & 93,21 \% & 87,29 \% & 0 \% \\
+Langue non renseignée & 94,84 \% & 92,07 \% & 0,85 \% \\
+\bottomrule
+\end{tabular}\end{table}
+
+Ces résultats confirment la capacité multilingue du système sur les
+langues évaluées.
+
+Une évaluation spécifique supplémentaire serait nécessaire pour
+caractériser précisément les performances de la V4 sur le darija.
+
+\subsection{Analyse ROC-AUC}\label{analyse-roc-auc}
+
+\begin{table}[htbp]\centering\small\caption{Analyse ROC-AUC}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Modèle Deep Learning & ROC-AUC \\
+\midrule
+
+Horizon original & 96,92 \% \\
+Horizon LoRA --- époque 1 & 98,73 \% \\
+Horizon LoRA --- époque 2 & 99,48 \% \\
+\bottomrule
+\end{tabular}\end{table}
+
+L'augmentation du ROC-AUC indique une amélioration de la capacité du
+modèle à distinguer les exemples positifs et négatifs sur le corpus
+évalué.
+
+Le ROC-AUC de 99,48 \% correspond au Transformer personnalisé et non à
+une mesure ROC-AUC de la fusion binaire complète.
+
+\section{Architecture finale, politique et déploiement}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[n/.style={draw,rounded corners,align=center,fill=lightblue,font=\small,minimum height=8mm},>=Latex,node distance=7mm]
+\node[n](a){E-mail entrant};\node[n,below left=of a](b){TF-IDF + SVM V1\\+ heuristiques};\node[n,below right=of a](c){ModernBERT\\+ LoRA E2};\node[n,below=23mm of a](d){Fusion conditionnelle};\node[n,below=of d](e){PhishingAssessment};\node[n,below=of e](f){Politique : OK / SUSPECT / PHISHING};\draw[->](a)--(b);\draw[->](a)--(c);\draw[->](b)--(d);\draw[->](c)--(d);\draw[->](d)--(e);\draw[->](e)--(f);
+\end{tikzpicture}\caption{Diagramme d’activités du Phishing Guard V4, à partir du manifeste et des modules de détection.}\end{figure}
+La fusion finale reprend les seuils 0,5 et 0,9 de V3. Un score DL élevé seul peut provoquer un avertissement ; le blocage automatique exige une corroboration par le niveau phishing de V1. Un mode dégradé revient au SVM si le Transformer est indisponible. Une alerte V1 seule peut être supprimée par la fusion si le score DL est inférieur à 0,5 : cette limite est documentée. Les métriques de classification ne mesurent donc pas directement l’efficacité du blocage.
+
+La latence médiane du Transformer fusionné est de 188,86 ms (P95 : 501,17 ms) sur CPU. L’adaptateur LoRA de 2,17 Mo évite de distribuer une deuxième copie du modèle de base d’environ 1,23 Go. La fusion des adaptateurs dans les poids originaux a été vérifiée numériquement, selon la synthèse. Le manifeste \pathfile{ai-service/pretrained/phishing_v4/manifest.json} indique la révision épinglée, les empreintes des artefacts, les paramètres et les résultats. Le dépôt distribue l’adaptateur et le SVM V1 ; le modèle de base est récupéré pendant la construction Docker. \texttt{PHISHING\_VERSION=v4} est le défaut, avec possibilité de retour à V1. L’activation du détecteur lui-même dépend du réglage \texttt{AGENT\_PHISHING\_GUARD} et des outils réels.
+
+Contrairement au rapport précédent, la documentation actuelle \pathfile{docs/phishing-v4.md} et le manifeste déclarent réussis la construction Docker Linux par défaut, l’inférence hors ligne, l’intégrité des poids et les tests ciblés de non-régression. La configuration optionnelle GLiNER et la régression complète de l’application ne sont pas validées. Ces statuts sont rapportés d’après le dépôt, sans réexécution de notre part.
+
+\subsection{Validation et traçabilité des composants}
+\begin{table}[htbp]\centering\small\caption{Composants de la V4 et responsabilités.}\begin{tabularx}{\linewidth}{p{.44\linewidth}X}\toprule Composant & Responsabilité\\\midrule \pathfile{phishing_guard.py}&ML, heuristiques et fusion\\ \pathfile{phishing_deep.py}&Chargement de ModernBERT et inférence\\ \pathfile{phishing_features.py}&Représentation du message\\ \pathfile{phishing_technical.py}&Analyse des indicateurs techniques\\ \pathfile{phishing_policy.py}&Conversion en décision opérationnelle\\ \pathfile{tests/test_phishing_v4.py}&Tests des seuils, erreurs et repli\\\bottomrule\end{tabularx}\end{table}
+Le rechargement des deux checkpoints a été comparé aux scores d'origine sur 360 exemples Dev ; la différence maximale rapportée est de $1,192\times10^{-7}$. La vérification de la fusion des adaptateurs sur 32 exemples donne des différences inférieures à $10^{-6}$. Ces tests mesurent la fidélité numérique, non la généralisation du système. Les temps d'inférence du Transformer seul ne comprennent ni l'appel de messagerie, ni l'orchestration, ni la génération de réponse.
+\section{Conclusion}
+Les essais successifs illustrent l'intérêt d'une comparaison externe : la V2 lexicale améliore les résultats Dev mais ne généralise pas sur le diagnostic. La V3 introduit une représentation contextuelle, puis la V4 adapte les projections d'attention à un corpus équilibré. La fusion finale conserve le détecteur classique et améliore le compromis entre couverture et faux positifs. Le préentraînement de ModernBERT est externe au projet ; le fine-tuning LoRA, la fusion et l'évaluation constituent les travaux de l'équipe.

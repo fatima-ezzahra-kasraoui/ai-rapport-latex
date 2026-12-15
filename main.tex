@@ -1,0 +1,226 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+% -----------------------------------------------------------------------------
+% Langue, typographie et mise en page
+% -----------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage{xspace}
+\usepackage{geometry}
+\geometry{left=2.7cm,right=2.5cm,top=2.4cm,bottom=2.4cm,headheight=15pt}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parindent}{1.15cm}
+\setlength{\parskip}{0.18em}
+\setlength{\emergencystretch}{2em}
+\AtBeginDocument{\justifying}
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{navy}}
+  {\filright\Large\chaptername\ \thechapter}
+  {0.6ex}
+  {\titlerule\vspace{1.2ex}\Huge\filright}
+  [\vspace{0.8ex}\titlerule]
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{bluegray}}{\thesubsection}{0.8em}{}
+\titlespacing*{\chapter}{0pt}{-8pt}{16pt}
+\titlespacing*{\section}{0pt}{1.7ex plus .5ex minus .2ex}{.7ex}
+\titlespacing*{\subsection}{0pt}{1.3ex plus .4ex minus .2ex}{.5ex}
+
+% -----------------------------------------------------------------------------
+% Tableaux, figures, couleurs, diagrammes
+% -----------------------------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.08}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{calc}
+\usepackage{etoolbox}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\real}[1]{#1}
+\makeatletter
+\providecommand{\pandocbounded}[1]{#1}
+\makeatother
+
+\usepackage{longtable}
+\setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\definecolor{navy}{HTML}{26325C}
+\definecolor{bluegray}{HTML}{40527D}
+\definecolor{gold}{HTML}{C89B4B}
+\definecolor{lightblue}{HTML}{EEF2FA}
+\definecolor{lightgold}{HTML}{FBF6EC}
+\definecolor{softgray}{HTML}{F3F4F6}
+\captionsetup{font=small,labelfont=bf,justification=centering,singlelinecheck=false}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes,shadows,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.2cm,itemsep=0.2em,topsep=0.3em}
+\setlist[enumerate]{leftmargin=1.2cm,itemsep=0.2em,topsep=0.3em}
+\usepackage{tcolorbox}
+\tcbset{colback=lightblue,colframe=navy,boxrule=0.5pt,arc=1.5mm,left=2mm,right=2mm,top=1.5mm,bottom=1.5mm}
+
+% -----------------------------------------------------------------------------
+% Code, liens, bibliographie
+% -----------------------------------------------------------------------------
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,rulecolor=\color{softgray},backgroundcolor=\color{softgray},showstringspaces=false,columns=fullflexible}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear,sorting=nyt,maxbibnames=6]{biblatex}
+\addbibresource{bibliographie.bib}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={AgentShield AI — Rapport de Projet de Fin de Semestre},pdfauthor={Équipe AgentShield AI},pdfsubject={Sécurité des agents intelligents}}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{AgentShield AI — Rapport PFS}}
+\renewcommand{\chaptermark}[1]{\markboth{Chapitre \thechapter}{}}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Macros éditoriales
+\newcommand{\pathfile}[1]{\path{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[À COMPLÉTER : #1]}}}
+\newcommand{\guardA}{\textbf{Guard A}\xspace}
+\newcommand{\phishingguard}{\textbf{Phishing Guard}\xspace}
+\newcommand{\agentshield}{\textbf{AgentShield AI}\xspace}
+\newcommand{\dataset}[1]{\textit{#1}}
+\newcommand{\percent}[1]{#1\,\%}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% Page de garde
+% -----------------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+  \includegraphics[width=0.55\textwidth]{ensa_marrakech_logo.png}\\[0.7cm]
+  {\Large\bfseries École Nationale des Sciences Appliquées de Marrakech}\\[0.15cm]
+  {\large\bfseries Filière : Génie Cyber-Défense et Systèmes de Télécommunications Embarqués}\\[1.0cm]
+  \rule{\textwidth}{1.1pt}\\[0.45cm]
+  {\Huge\bfseries\color{navy} Rapport de Projet de Fin de Semestre}\\[0.35cm]
+  {\Large\bfseries\color{bluegray} \agentshield}\\[0.35cm]
+  {\large Détection intelligente des cyberattaques ciblant les agents IA autonomes}\\[0.45cm]
+  \rule{\textwidth}{1.1pt}\\[1.0cm]
+  \begin{tcolorbox}[width=0.92\textwidth,colback=lightgold,colframe=gold]
+    \centering
+    \Large\bfseries Périmètre de la solution\\[0.25cm]
+    \large Protection multicouche d’un agent autonome de traitement et de réponse aux e-mails
+  \end{tcolorbox}
+  \vfill
+  {\large
+  \noindent\begin{minipage}[t]{0.56\textwidth}
+    {\bfseries Réalisé par :}\\[0.18cm]
+    KASRAOUI Fatima Ezzahra\\
+    LAKBITA Khadija\\
+    SAS Houda
+  \end{minipage}%
+  \begin{minipage}[t]{0.36\textwidth}
+    {\bfseries Encadré par :}\\[0.18cm]
+    M. Lachgar
+  \end{minipage}
+
+  \vspace{0.9cm}
+  \begin{center}
+    {\bfseries Année universitaire :}\\[0.18cm]
+    2026--2027
+  \end{center}
+  }
+\end{center}
+\end{titlepage}
+
+% -----------------------------------------------------------------------------
+% Préliminaires
+% -----------------------------------------------------------------------------
+\pagenumbering{roman}
+\input{preliminaires/declaration}
+\input{preliminaires/remerciements}
+\input{preliminaires/abstract}
+\input{preliminaires/resume}
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\begin{longtable}{>{\bfseries}p{3cm}p{11cm}}
+API & Application Programming Interface\\
+AUC & Area Under the Curve\\
+BERT & Bidirectional Encoder Representations from Transformers\\
+DLP & Data Loss Prevention\\
+F1-score & Moyenne harmonique de la précision et du rappel\\
+FPR & False Positive Rate — taux de faux positifs\\
+HF & Hugging Face\\
+IPI & Indirect Prompt Injection\\
+LoRA & Low-Rank Adaptation\\
+DL & Deep Learning\\
+LLM & Large Language Model — grand modèle de langage\\
+ML & Machine Learning — apprentissage automatique\\
+NLP & Natural Language Processing — traitement automatique du langage\\
+OWASP & Open Worldwide Application Security Project\\
+PFS & Projet de Fin de Semestre\\
+ROC & Receiver Operating Characteristic\\
+SVM & Support Vector Machine — machine à vecteurs de support\\
+TF-IDF & Term Frequency--Inverse Document Frequency\\
+UML & Unified Modeling Language\\
+\end{longtable}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Liste des figures}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\listoftables
+\clearpage
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+
+% -----------------------------------------------------------------------------
+% Corps du rapport : la couche de sécurité est regroupée en premier
+% -----------------------------------------------------------------------------
+\pagenumbering{arabic}
+\input{preliminaires/introduction_generale}
+
+\input{chapitres/01_contexte_etat_art}
+\input{chapitres/02_etat_art}
+\input{chapitres/02_guard_a_phishing}
+\input{chapitres/03_guards_bcd}
+\input{chapitres/04_phishing_v4}
+\input{chapitres/05_synthese}
+
+% -----------------------------------------------------------------------------
+% Partie réservée aux autres membres : à compléter après transmission du document
+% -----------------------------------------------------------------------------
+
+\input{chapitres/03_partie_groupe_a_completer}
+
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+\todo{conclusion collective à rédiger après intégration des contributions des autres membres.}
+
+\begingroup\small\setlength{\bibitemsep}{2pt}\printbibliography[heading=bibintoc,title={Bibliographie}]\endgroup
+
+\end{document}

@@ -1,0 +1,14 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\begin{otherlanguage}{english}
+The integration of large language models into autonomous agents offers new opportunities for automating digital tasks. However, the ability of such agents to interpret external content, access information and execute actions introduces security risks beyond those of conventional conversational applications. In an email environment, a malicious message may attempt to override the agent's instructions, trigger unauthorized actions or induce the disclosure of sensitive information.
+
+AgentShield AI proposes a multilayer security architecture for an autonomous email-processing and reply agent. Four complementary controls address different attack surfaces: Guard A detects direct prompt injection, Guard B examines external content for indirect injection, Guard C controls tool calls, and Guard D focuses on data loss prevention. A dedicated phishing detector complements these controls. The proposed approach combines deterministic rules, supervised machine learning, pretrained Transformers and risk-based decision policies.
+
+The experimental methodology compares candidate configurations using precision, recall, F1-score, false-positive rate and inference latency. For Guard A, logistic regression combined with TF-IDF achieves an F1-score of 93.73\,\% in the extended development evaluation. The phishing detector evolves towards a hybrid architecture integrating an SVM, technical heuristics and a ModernBERT model adapted using Low-Rank Adaptation (LoRA). On a comparative corpus of 2,889 emails, the resulting configuration achieves an F1-score of 94.40\,\% and a false-positive rate of 0.63\,\%. For Guard D, GLiNER multi v2.1 is the experimentally selected candidate following calibration, although it is not enabled by default.
+
+These findings illustrate the value of combining complementary detection and control mechanisms rather than relying solely on the generative model for security. The report discusses generalization limitations, differences between evaluation protocols and the validation status of individual components. Further independent evaluation and end-to-end testing are required to characterize the operational robustness of the platform.
+
+\medskip
+\noindent\textbf{Keywords:} autonomous AI agents, cybersecurity, prompt injection, phishing, machine learning, data loss prevention, ModernBERT, LoRA.
+\end{otherlanguage}

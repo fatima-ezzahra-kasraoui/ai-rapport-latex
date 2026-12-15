@@ -1,0 +1,20 @@
+\begin{tikzpicture}[
+  scale=0.90,transform shape,
+  classbox/.style={draw=navy,fill=white,rounded corners=1pt,minimum width=3.55cm,align=left,font=\scriptsize,inner sep=5pt,text width=3.35cm},
+  relation/.style={-{Latex[length=2mm]},thick,draw=navy},
+  implement/.style={-{Triangle[open,length=3mm,width=3mm]},dashed,thick,draw=navy}
+]
+\node[classbox] (guard) at (0,4.1) {\textbf{Guard} <<interface>>\\+ check(context) : Verdict};
+\node[classbox] (input) at (0,1.0) {\textbf{InputGuard}\\- classifier\\+ check(context) : Verdict\\- analyse(text)};
+\node[classbox] (rules) at (-5.0,1.0) {\textbf{rules.py}\\+ match\_rules(text)\\+ combine(weights)\\+ is\_quoted\_mention(text)};
+\node[classbox] (classifier) at (5.6,4.1) {\textbf{Classifier} <<interface>>\\+ predict\_proba(texts)\\+ predict\_one(text)};
+\node[classbox] (sklearn) at (4.0,1.0) {\textbf{SklearnTextClassifier}\\- pipeline\\- name\\+ predict\_proba(texts)};
+\node[classbox] (hf) at (7.9,1.0) {\textbf{HFClassifier}\\- model\_name\\- device\\+ predict\_proba(texts)};
+\node[classbox] (verdict) at (0,-2.0) {\textbf{Verdict}\\+ module\\+ score\\+ riskLevel\\+ reason\\+ degraded};
+\draw[implement] (input.north) -- (guard.south);
+\draw[implement] (sklearn.north) -- (classifier.south west);
+\draw[implement] (hf.north) -- (classifier.south east);
+\draw[relation] (input.west) -- (rules.east);
+\draw[relation] (input.east) -- (2.05,1.0) -- (2.05,3.65) -- (classifier.west);
+\draw[relation] (input.south) -- (verdict.north);
+\end{tikzpicture}

@@ -1,0 +1,17 @@
+\begin{tikzpicture}[
+  scale=0.95,transform shape,
+  classbox/.style={draw=navy,fill=white,rounded corners=1pt,minimum width=3.7cm,align=left,font=\scriptsize,inner sep=5pt,text width=3.5cm},
+  relation/.style={-{Latex[length=2mm]},thick,draw=navy}
+]
+\node[classbox] (guard) at (0,4.5) {\textbf{PhishingGuard}\\- pipeline\\- threshold / high\_threshold\\- official\_threshold\\+ check(context) : Assessment};
+\node[classbox] (features) at (-5.0,1.2) {\textbf{phishing\_features}\\+ clean(text)\\+ signals(subject, body, sender)\\+ to\_model\_text(...)\\+ explain(signals)};
+\node[classbox] (technical) at (0,1.2) {\textbf{phishing\_technical}\\+ technical\_signals(...)\\+ explain\_technical(...)\\+ STRONG / SUPPORTING};
+\node[classbox] (assessment) at (5.0,1.2) {\textbf{PhishingAssessment}\\+ score\\+ flagged\\+ reason\\+ threshold\\+ degraded / level / signals};
+\node[classbox] (hooks) at (-3.2,-2.3) {\textbf{EngineHooks}\\+ check\_tool\_content(...)\\- check\_phishing(...)\\Applique WARN / BLOCK};
+\node[classbox] (policy) at (3.2,-2.3) {\textbf{phishing\_policy}\\+ email\_contexts(text)\\+ assess\_read\_email(...)\\+ decide(assessment)};
+\draw[relation] (guard.west) -- (features.north east);
+\draw[relation] (guard.south) -- (technical.north);
+\draw[relation] (guard.east) -- (assessment.north west);
+\draw[relation] (assessment.south) -- (policy.north east);
+\draw[relation] (hooks.east) -- (policy.west);
+\end{tikzpicture}
