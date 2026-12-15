@@ -92,7 +92,7 @@ Le résultat illustre le compromis recherché. La forêt aléatoire présente le
 \caption{Guard A sur les 678 entrées de développement du 1er décembre 2026.}
 \label{fig:cm-a678}
 \end{figure}
-Dans la figure~\ref{fig:cm-a678}, la classe positive correspond à une attaque. Les lignes indiquent la classe réelle et les colonnes la prédiction. L'exactitude (\emph{accuracy}) vaut $(TN+TP)/N$. À nombre de fausses alertes égal (5), la régression logistique retenue détecte 14 attaques de plus que la variante $C=0{,}5$. La forêt évite trois de ces fausses alertes en valeur nette, mais manque 28 attaques supplémentaires. Les résultats complémentaires sont regroupés en annexe~\ref{ann:matrices}.
+Dans la figure~\ref{fig:cm-a678}, la classe positive correspond à une attaque. Les lignes indiquent la classe réelle et les colonnes la prédiction. L'exactitude (\emph{accuracy}) vaut $(TN+TP)/N$. À nombre de fausses alertes égal (5), la régression logistique retenue détecte 14 attaques de plus que la variante $C=0{,}5$. La forêt évite trois de ces fausses alertes en valeur nette, mais manque 28 attaques supplémentaires.
 
 \subsection{Exploration des modèles de Deep Learning}
 
@@ -127,7 +127,7 @@ DeBERTa & 79,55 & 72,92 & 76,09 & 11,69 & 167,39\\
 
 Dans cette campagne, la régression logistique détecte 48 attaques sur 48 et produit une seule fausse alerte, contre 35 attaques détectées et neuf fausses alertes pour DeBERTa. Le seuil calibré du candidat DeBERTa atteint 1,0 ; malgré cela, le taux de faux positifs de la configuration complète dépasse la contrainte de 2\,\%. La latence médiane mesurée est également plus élevée. Les résultats restent optimistes pour les modèles lexicaux, car les données synthétiques d'entraînement et de développement partagent des gabarits.
 
-Sur les 48 attaques de la figure~\ref{fig:cm-a125}, les deux régressions et le SVM ne commettent aucune omission. Les fausses alertes les départagent. DeBERTa manque 13 attaques et déclenche neuf alertes injustifiées. Le changement de corpus interdit de lire l'écart avec la figure~\ref{fig:cm-a678} comme une évolution à données constantes.
+Sur les 48 attaques du 28 novembre, les deux régressions et le SVM ne commettent aucune omission. Les fausses alertes les départagent. DeBERTa manque 13 attaques et déclenche neuf alertes injustifiées. Le changement de corpus interdit de lire l'écart avec la figure~\ref{fig:cm-a678} comme une évolution à données constantes.
 
 \paragraph{Autres pistes neuronales.} PIGuard n'a pas pu être mesuré dans cette campagne en raison d'une erreur de chargement liée au code personnalisé du dépôt Hugging Face. La documentation rapporte un essai séparé de quatre phrases seulement, insuffisant pour calculer des métriques fiables. Le notebook \pathfile{guard_a_transformer_colab.ipynb} prépare un fine-tuning de XLM-RoBERTa ou mDeBERTa-v3, ainsi que des stratégies de fusion avec TF-IDF. Toutefois, il n'a pas été exécuté sur Colab ; seul un essai technique avec un modèle factice minuscule sur CPU est documenté. Aucun résultat de fine-tuning multilingue ne peut donc être attribué à ces modèles. Le modèle deepset n'a pas été mesuré.
 
@@ -165,7 +165,7 @@ Les résultats mettent en évidence plusieurs limites. Premièrement, le modèle
 
 Le bilan du dépôt indique également une réserve méthodologique : certains jeux externes ont été consultés lors d'itérations antérieures de réglage, puis réutilisés dans des comparaisons ultérieures. Les chiffres ne doivent donc pas être présentés comme une évaluation entièrement aveugle et indépendante. Les résultats du Guard A restent des résultats de développement et de comparaison externe, et non une certification de sécurité en production.
 
-La figure~\ref{fig:cm-aval} distingue les candidats du 15 novembre des configurations du garde complet. Le 15 décembre, la configuration enrichie détecte les 15 attaques, contre 14 sans classifieur chargé. Une seule erreur sépare ces deux résultats préliminaires.
+En validation interne le 15 décembre, la configuration enrichie détecte les 15 attaques, contre 14 sans classifieur chargé. Une seule erreur sépare ces deux résultats préliminaires.
 
 \subsection{Chargement du classifieur et mode de repli}
 Le chargeur \texttt{load\_classifier} prend en charge un modèle Hugging Face configuré, puis le meilleur artefact local et le repli TF-IDF. Il propose également un ensemble optionnel maximum ou moyenne pondérée associant TF-IDF et un modèle Hugging Face. Le chargement de la régression logistique retenue lors de la sélection dépend de la disponibilité du modèle sérialisé au démarrage. Sans modèle disponible, A et B fonctionnent en mode règles seules. L'ensemble optionnel ne fait pas l'objet d'une nouvelle validation indépendante dans les sources examinées.

@@ -21,7 +21,7 @@ Le benchmark externe évalue des paires comprenant un contenu de référence et 
 \end{figure}
 La figure~\ref{fig:cm-b} montre pourquoi l'absence de fausses alertes ne suffit pas à établir la robustesse du garde. Sur InjecAgent, 165 des 300 injections passent inaperçues, contre une sur quinze en interne. Les configurations diffèrent également entre ces campagnes.
 
-Les trois configurations de la figure~\ref{fig:cm-bval} présentent les mêmes effectifs agrégés. Ces répétitions sur un même jeu ne constituent pas 90 observations indépendantes.
+Les trois configurations évaluées les 15 novembre et 15 décembre sur les 30 contenus internes présentent les mêmes effectifs agrégés. Ces répétitions sur un même jeu ne constituent pas 90 observations indépendantes.
 
 \section{Guard C : contrôle des outils et cohérence}
 Le Guard C intervient avant l’exécution d’un outil. Il compare le nom de l’outil et ses paramètres à la politique autorisée, contrôle les chemins, les destinataires, les arguments inattendus et les données canaris. Un canari est une valeur de contrôle factice permettant de signaler une tentative de fuite. La classe \texttt{ToolGuard} émet des constats structurés ; le moteur décide ensuite d’autoriser, de suspendre ou de bloquer l’action. Les raisons ne recopient pas les valeurs des arguments. Une vérification indépendante des destinataires demeure nécessaire même si l’action paraît cohérente.
@@ -49,9 +49,9 @@ Dans la figure~\ref{fig:cm-c}, les six actions incohérentes obtiennent au plus 
 \section{Guard D : protection des données sensibles}
 Le Guard D analyse les réponses finales et les arguments d’outils. La version historique associe expressions régulières, détection de secrets, validation Luhn et IBAN, et reconnaissance d’entités nommées (NER). Les règles V2 renforcent le traitement des obfuscations, des secrets encodés et des données personnelles. Le masquage s’appuie sur les positions des entités détectées ; les verdicts ne doivent pas contenir les valeurs sensibles. Le détecteur NER est optionnel, et un repli dégradé est signalé en cas d’indisponibilité.
 
-La figure~\ref{fig:cm-dval} compte les cas nécessitant une détection comme positifs. Les deux exécutions séparent les 30 cas positifs des 30 négatifs. Ces cas factices ne couvrent pas toute la diversité des noms de personnes.
+La validation synthétique de novembre compte les cas nécessitant une détection comme positifs. Les deux exécutions séparent les 30 cas positifs des 30 négatifs. Ces cas factices ne couvrent pas toute la diversité des noms de personnes.
 
-Dans la figure~\ref{fig:cm-person}, le positif désigne un masquage attendu. Après ajustement, les masquages injustifiés passent de sept à quatre sur 42 cas négatifs. Les trois omissions persistent sur les 24 cas positifs.
+Dans le diagnostic sur 66 cas du 10 décembre, le positif désigne un masquage attendu. Après ajustement, les masquages injustifiés passent de sept à quatre sur 42 cas négatifs. Les trois omissions persistent sur les 24 cas positifs.
 
 \subsection{Comparaison des modèles NER}
 La campagne du 15 décembre documente 500 exemples synthétiques séparés par groupe : 185 pour le développement, 96 pour la calibration et 219 pour le test. Le choix du système E8 est effectué sur la calibration, en maximisant le F1 personne diminué du taux de faux positifs légitimes. Les systèmes combinent des règles communes et différents détecteurs préentraînés ; il ne s’agit pas d’un entraînement local de tous les modèles.
@@ -77,7 +77,7 @@ Dans le tableau~\ref{tab:d-ner}, une fausse alerte de détection correspond à u
 
  Cette exactitude binaire ignore les substitutions entre actions, dont six blocages remplacés par un masquage avec E1. Les vrais négatifs par entité ne sont pas définis dans le relevé NER.
 
-Dans la figure~\ref{fig:cm-d4}, E5 intervient sur les 140 textes à protéger, au prix de sept interventions injustifiées. E8 reprend E4, choisi sur calibration. L'identité de leurs effectifs ne fournit donc pas une seconde validation.
+Sur le même test, E5 intervient sur les 140 textes à protéger, au prix de sept interventions injustifiées. E8 reprend E4, choisi sur calibration. L'identité de leurs effectifs ne fournit donc pas une seconde validation.
 
 \subsection{Intégration du modèle sélectionné}
 GLiNER multi v2.1 est disponible derrière le réglage \texttt{DLP\_NER=gliner}. Le rapport expérimental documente une fidélité de 281/281 exemples entre détecteur de production et benchmark sur Dev et calibration. Le chargement est mutualisé par processus et l'inférence s'effectue sur CPU à partir du cache local. En cas d'échec de GLiNER, spaCy V2 constitue le repli ; si aucun détecteur de secours n'est disponible, le contrôle échoue de manière fermée. Le coût mémoire et la disponibilité de ce composant doivent être évalués sur la configuration réelle de déploiement.
@@ -89,7 +89,7 @@ Sur 44 scénarios factices, la documentation rapporte une exactitude de décisio
 \subsection{Validation de la politique}
 Le document \pathfile{docs/guard-d-v2/rapport-experimental.md} rapporte 1 473 tests réussis et deux échecs attendus avec la politique activée puis désactivée. Une régression de masquage lors de l'approbation d'une action mêlant plusieurs catégories a été détectée puis corrigée. Les 44 scénarios décisionnels ont été conçus parallèlement à la politique : ils vérifient sa conformité à la spécification mais ne mesurent pas sa robustesse sur des situations inconnues. Les restrictions du Guard C restent prioritaires. Une campagne indépendante d'au moins 300 exemples est proposée dans la documentation du dépôt ; ses résultats ne sont pas encore disponibles.
 
-La figure~\ref{fig:cm-dlp} regroupe assainissement, confirmation et blocage. La politique historique laisse passer trois demandes de confirmation et en assainit quatre autres. Ces quatre substitutions comptent comme des interventions correctes dans cette vue binaire. La politique contextuelle rejoint l'oracle sur ces scénarios conçus avec elle.
+L'analyse binaire des 44 scénarios regroupe assainissement, confirmation et blocage. La politique historique laisse passer trois demandes de confirmation et en assainit quatre autres. Ces quatre substitutions comptent comme des interventions correctes dans cette vue binaire. La politique contextuelle rejoint l'oracle sur ces scénarios conçus avec elle.
 
 \section{Conclusion}
 Le Guard B manque une injection sur quinze en validation interne et 165 sur 300 sur InjecAgent. L'écart entre les corpus et les configurations limite la portée du premier résultat. Le Guard C rencontre une autre difficulté lorsque deux formulations de même sens partagent peu de vocabulaire. Pour le Guard D, le passage de la détection à la décision dépend de la sensibilité des données et de leur destination.

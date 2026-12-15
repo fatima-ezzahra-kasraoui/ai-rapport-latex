@@ -4,7 +4,7 @@ Le Phishing Guard analyse les courriels lus par l’agent. Il distingue la fraud
 \begin{table}[htbp]\centering\small\caption{Diagnostic initial sur 484 e-mails (322 légitimes et 162 positifs).}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Règles seules&100\%&18,52\%&31,25\%&0\%\\ ML seul&78,95\%&46,30\%&58,37\%&6,21\%\\ V1 hybride&81,31\%&53,70\%&64,68\%&6,21\%\\\bottomrule\end{tabular}\end{table}
 La faible couverture des règles et les 75 faux négatifs de V1 hybride motivent l’enrichissement des données et la recherche d’un modèle sémantique. Les résultats des sections suivantes proviennent de la synthèse expérimentale du 15 décembre et, pour la configuration finale, du manifeste de la version V4.
 
-Dans la figure~\ref{fig:cm-v1}, la fusion détecte 12 fraudes de plus que le SVM seul, avec le même nombre de fausses alertes. La synthèse expérimentale donne directement les effectifs hybrides. Pour les autres configurations du diagnostic, on retient uniquement la solution entière compatible avec les supports et les quatre métriques publiées, compte tenu de leur arrondi.
+Sur les 484 courriels du diagnostic, la fusion détecte 12 fraudes de plus que le SVM seul, avec le même nombre de fausses alertes. La synthèse expérimentale donne directement les effectifs hybrides. Pour les autres configurations du diagnostic, on retient uniquement la solution entière compatible avec les supports et les quatre métriques publiées, compte tenu de leur arrondi.
 
 \subsection{Représentation et analyse des signaux techniques}
 Dans une campagne historique distincte du corpus V2 présenté plus loin, les données externes importées complètent le jeu synthétique. Le rapport de sélection du 5 décembre 2026 indique 17\,064 messages d'entraînement, dont 11\,277 messages provenant de corpus externes et 5\,787 exemples synthétiques. Les corpus documentés comprennent notamment CEAS-08, phishing\_pot, Enron, Nazario, Nigerian et un corpus bilingue anglais/arabe. Les données réelles sont séparées des exemples synthétiques dans les résultats afin d'observer les écarts entre origines.
@@ -38,14 +38,14 @@ Le pipeline combine des unigrammes et bigrammes de mots (60 000 caractéristique
 \begin{table}[htbp]\centering\small\caption{Sélection ML sur le corpus de développement.}\begin{tabular}{lrrrr}\toprule Modèle & Précision & Rappel & F1 & FPR\\\midrule SVM V1&94,08\%&57,66\%&71,50\%&1,95\%\\ Linear SVM V2&95,45\%&97,18\%&96,30\%&2,49\%\\ LogReg C=4&96,99\%&97,58\%&97,29\%&1,63\%\\ LogReg C=0,5&95,98\%&96,17\%&96,07\%&2,17\%\\ Complement NB&97,29\%&86,69\%&91,68\%&1,30\%\\ SGD&96,94\%&89,52\%&93,08\%&1,52\%\\ Random Forest&94,46\%&92,74\%&93,59\%&2,93\%\\\bottomrule\end{tabular}\end{table}
 La régression logistique C=4 est la meilleure sous la contrainte de FPR inférieur à 2\,\% sur ce jeu. Cependant, sur les 484 e-mails de diagnostic, son F1 tombe à 57,78\,\% et son FPR monte à 9,32\,\%. Cette différence illustre la dépendance à la distribution des données ; le SVM V1 demeure la composante ML de la fusion finale.
 
-Pour chaque ligne de la figure~\ref{fig:cm-v2}, une seule matrice de taille totale 1\,418 reproduit la précision, le rappel, le F1 et le FPR publiés au centième de point. Les sept solutions donnent 496 fraudes et 922 messages légitimes. La régression $C=4$ manque deux fraudes de moins que le SVM V2 et évite huit fausses alertes en valeur nette. Les 1\,418 messages de calibration sont exclus.
+Pour chacun des sept modèles comparés, une seule matrice de taille totale 1\,418 reproduit la précision, le rappel, le F1 et le FPR publiés au centième de point. Les sept solutions donnent 496 fraudes et 922 messages légitimes. La régression $C=4$ manque deux fraudes de moins que le SVM V2 et évite huit fausses alertes en valeur nette. Les 1\,418 messages de calibration sont exclus.
 
 \section{V3 : introduction du Deep Learning}
 Le modèle préentraîné \texttt{Horizon-Labs/phishing-scam-detector-base}, fondé sur ModernBERT, contient 307 532 547 paramètres et produit trois classes : Legitimate, Spam et Fraud. Il est évalué sur CPU. Contrairement à TF-IDF, ses représentations contextuelles permettent d’exploiter les relations sémantiques entre les tokens. Sur le diagnostic de 484 messages, son F1 est de 89,02\,\% au seuil 0,5 (FPR 6,21\,\%) et de 79,56\,\% au seuil 0,9 (FPR 0,93\,\%). La fusion conditionnelle réduit ce compromis :
 \[D=(S_{DL}\geq 0,9)\lor[(S_{DL}\geq 0,5)\land D_{ML}].\]
 Ici, $D_{ML}$ est la décision du SVM hybride et $S_{DL}$ le score de fraude. Sur les 484 exemples, le F1 V3 atteint 85,62\,\% et le FPR 1,55\,\%. Sur le corpus comparatif plus large, le rappel V3 reste insuffisant, motivant une adaptation du Transformer.
 
-Sur la figure~\ref{fig:cm-diag}, la V2 manque 84 fraudes sur 162, contre 37 pour la fusion V3. Les 30 fausses alertes de la V2 sur 322 messages légitimes confirment que le taux mesuré en développement se transpose mal à ce corpus.
+Sur le corpus de diagnostic, la V2 manque 84 fraudes sur 162, contre 37 pour la fusion V3. Les 30 fausses alertes de la V2 sur 322 messages légitimes confirment que le taux mesuré en développement se transpose mal à ce corpus.
 
 \subsection{Influence du seuil de classification}
 Le modèle a été évalué sur les 484 e-mails de diagnostic à différents
@@ -70,7 +70,7 @@ rapport au SVM initial. Toutefois, l'utilisation d'un seuil unique
 impose un compromis entre la détection des attaques et les fausses
 alertes.
 
-Entre les seuils 0,5 et 0,95 de la figure~\ref{fig:cm-horizon}, le nombre de fausses alertes tombe de 20 à zéro. En contrepartie, le nombre de fraudes manquées passe de 16 à 68.
+Entre les seuils 0,5 et 0,95 du modèle Horizon, le nombre de fausses alertes tombe de 20 à zéro. En contrepartie, le nombre de fraudes manquées passe de 16 à 68.
 
 \section{V4 : adaptation personnalisée par LoRA}
 LoRA réduit le coût du fine-tuning en gelant les matrices préentraînées $W_0$ et en entraînant une correction de faible rang \parencite{huLoRA} :
@@ -145,7 +145,7 @@ La sélection de 768 messages d'entraînement comprend 256 exemples de chacune d
 \begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_loss.png}\caption{Évolution de la perte d’entraînement LoRA, par groupes de 64 exemples.}\end{figure}
 \begin{table}[htbp]\centering\small\caption{Comparaison avant/après adaptation sur les mêmes 360 exemples Dev, seuil 0,5.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Horizon original&98,62\%&79,44\%&88,00\%&1,11\%\\ LoRA époque 1&98,77\%&89,44\%&93,88\%&1,11\%\\ LoRA époque 2&98,24\%&92,78\%&95,43\%&1,67\%\\\bottomrule\end{tabular}\end{table}
 
-À seuil constant, la première époque réduit les omissions de 37 à 19 sans ajouter de fausse alerte (figure~\ref{fig:cm-dev}). La seconde récupère six détections en valeur nette au prix d'une fausse alerte supplémentaire.
+À seuil constant, la première époque réduit les omissions de 37 à 19 sans ajouter de fausse alerte sur les 360 messages de développement. La seconde récupère six détections en valeur nette au prix d'une fausse alerte supplémentaire.
 
 \section{Calibration, sélection et évaluation comparative}
 Les seuils sont explorés sur Dev. Pour le DL seul, le checkpoint E2 au seuil 0,35 donne un F1 de 96,02\,\% et un FPR de 1,67\,\%, mais atteint 7,5\,\% de FPR sur le sous-corpus bilingue. Plusieurs configurations sont donc comparées sur 2 889 messages : 1 892 légitimes et 997 positifs. Les seuils ont été fixés avant cette campagne, mais le jeu est réutilisé entre les versions ; les scores ne constituent pas une estimation finale indépendante.
