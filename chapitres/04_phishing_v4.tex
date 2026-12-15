@@ -1,10 +1,10 @@
 \chapter{Conception et optimisation du Phishing Guard}
 \section{Architecture et première version}
 Le Phishing Guard analyse les courriels lus par l’agent. Il distingue la fraude du contenu légitime, ce qui complète la détection des instructions injectées par le Guard B. La V1 combine TF-IDF de mots et de caractères, Linear SVM calibré et heuristiques techniques : domaines ressemblants, incohérences d’identité, liens trompeurs, Reply-To et résultats SPF, DKIM et DMARC lorsqu’ils sont disponibles. Le résultat \texttt{PhishingAssessment} contient le score, les signaux et le niveau de risque. Les modèles et politiques sont séparés afin de ne pas confondre détection et blocage.
-\begin{table}[htbp]\centering\small\caption{Diagnostic initial sur 484 e-mails (322 légitimes et 162 positifs).}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Règles seules&100\%&18,52\%&31,25\%&0\%\\ ML seul&78,95\%&46,30\%&58,37\%&6,21\%\\ V1 hybride&81,31\%&53,70\%&64,68\%&6,21\%\\\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\small\caption{Diagnostic initial sur 484 e-mails (322 légitimes et 162 positifs).}\label{tab:ph-diagnostic}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Règles seules&100\%&18,52\%&31,25\%&0\%\\ ML seul&78,95\%&46,30\%&58,37\%&6,21\%\\ V1 hybride&81,31\%&53,70\%&64,68\%&6,21\%\\\bottomrule\end{tabular}\end{table}
 La faible couverture des règles et les 75 faux négatifs de V1 hybride motivent l’enrichissement des données et la recherche d’un modèle sémantique. Les résultats des sections suivantes proviennent de la synthèse expérimentale du 15 décembre et, pour la configuration finale, du manifeste de la version V4.
 
-Sur les 484 courriels du diagnostic, la fusion détecte 12 fraudes de plus que le SVM seul, avec le même nombre de fausses alertes. La synthèse expérimentale donne directement les effectifs hybrides. Pour les autres configurations du diagnostic, on retient uniquement la solution entière compatible avec les supports et les quatre métriques publiées, compte tenu de leur arrondi.
+Le tableau~\ref{tab:ph-diagnostic} montre que la fusion améliore le rappel du SVM seul, de 46,30\,\% à 53,70\,\%, à taux de faux positifs constant (6,21\,\%).
 
 \subsection{Représentation et analyse des signaux techniques}
 Dans une campagne historique distincte du corpus V2 présenté plus loin, les données externes importées complètent le jeu synthétique. Le rapport de sélection du 5 décembre 2026 indique 17\,064 messages d'entraînement, dont 11\,277 messages provenant de corpus externes et 5\,787 exemples synthétiques. Les corpus documentés comprennent notamment CEAS-08, phishing\_pot, Enron, Nazario, Nigerian et un corpus bilingue anglais/arabe. Les données réelles sont séparées des exemples synthétiques dans les résultats afin d'observer les écarts entre origines.
@@ -35,10 +35,8 @@ Les données comprennent du français, de l’anglais, de l’arabe et de l’es
 Le volume initial ne représente pas le volume effectivement utilisé : la sélection des messages, le contrôle des doublons et l'exclusion des sources déjà importées réduisent l'ensemble. La partition Zenodo finale comprend 7 856 messages légitimes et 3 196 positifs. La déduplication doit précéder l'évaluation pour limiter la mémorisation de formulations communes entre partitions. Une absence de doublons exacts ne suffit néanmoins pas à écarter les recouvrements sémantiques.
 \section{V2 : optimisation du Machine Learning}
 Le pipeline combine des unigrammes et bigrammes de mots (60 000 caractéristiques au maximum), des n-grammes de caractères de longueur 2 à 5 (120 000 au maximum) et des indicateurs techniques. Six configurations sont entraînées avec une graine de 42. La partition Dev est subdivisée en deux ensembles de 1 418 exemples, l’un pour la calibration et l’autre pour la mesure.
-\begin{table}[htbp]\centering\small\caption{Sélection ML sur le corpus de développement.}\begin{tabular}{lrrrr}\toprule Modèle & Précision & Rappel & F1 & FPR\\\midrule SVM V1&94,08\%&57,66\%&71,50\%&1,95\%\\ Linear SVM V2&95,45\%&97,18\%&96,30\%&2,49\%\\ LogReg C=4&96,99\%&97,58\%&97,29\%&1,63\%\\ LogReg C=0,5&95,98\%&96,17\%&96,07\%&2,17\%\\ Complement NB&97,29\%&86,69\%&91,68\%&1,30\%\\ SGD&96,94\%&89,52\%&93,08\%&1,52\%\\ Random Forest&94,46\%&92,74\%&93,59\%&2,93\%\\\bottomrule\end{tabular}\end{table}
-La régression logistique C=4 est la meilleure sous la contrainte de FPR inférieur à 2\,\% sur ce jeu. Cependant, sur les 484 e-mails de diagnostic, son F1 tombe à 57,78\,\% et son FPR monte à 9,32\,\%. Cette différence illustre la dépendance à la distribution des données ; le SVM V1 demeure la composante ML de la fusion finale.
-
-Pour chacun des sept modèles comparés, une seule matrice de taille totale 1\,418 reproduit la précision, le rappel, le F1 et le FPR publiés au centième de point. Les sept solutions donnent 496 fraudes et 922 messages légitimes. La régression $C=4$ manque deux fraudes de moins que le SVM V2 et évite huit fausses alertes en valeur nette. Les 1\,418 messages de calibration sont exclus.
+\begin{table}[H]\centering\small\caption{Sélection ML sur le corpus de développement.}\label{tab:ph-selection}\begin{tabular}{lrrrr}\toprule Modèle & Précision & Rappel & F1 & FPR\\\midrule SVM V1&94,08\%&57,66\%&71,50\%&1,95\%\\ Linear SVM V2&95,45\%&97,18\%&96,30\%&2,49\%\\ LogReg C=4&96,99\%&97,58\%&97,29\%&1,63\%\\ LogReg C=0,5&95,98\%&96,17\%&96,07\%&2,17\%\\ Complement NB&97,29\%&86,69\%&91,68\%&1,30\%\\ SGD&96,94\%&89,52\%&93,08\%&1,52\%\\ Random Forest&94,46\%&92,74\%&93,59\%&2,93\%\\\bottomrule\end{tabular}\end{table}
+Dans le tableau~\ref{tab:ph-selection}, la régression logistique ($C=4$) obtient un F1 de 97,29\,\%, contre 96,30\,\% pour le SVM linéaire V2. Son taux de faux positifs reste sous la limite de 2\,\% (1,63\,\% contre 2,49\,\% pour le SVM V2). Sur les 484 courriels du diagnostic, son F1 tombe toutefois à 57,78\,\% et son taux de faux positifs atteint 9,32\,\%. Cet écart illustre la sensibilité du modèle à la distribution des données. Le SVM V1 reste la composante classique de la fusion finale.
 
 \section{V3 : introduction du Deep Learning}
 Le modèle préentraîné \texttt{Horizon-Labs/phishing-scam-detector-base}, fondé sur ModernBERT, contient 307 532 547 paramètres et produit trois classes : Legitimate, Spam et Fraud. Il est évalué sur CPU. Contrairement à TF-IDF, ses représentations contextuelles permettent d’exploiter les relations sémantiques entre les tokens. Sur le diagnostic de 484 messages, son F1 est de 89,02\,\% au seuil 0,5 (FPR 6,21\,\%) et de 79,56\,\% au seuil 0,9 (FPR 0,93\,\%). La fusion conditionnelle réduit ce compromis :
@@ -84,13 +82,13 @@ La transformation des trois logits en deux catégories conserve la probabilité 
 \[z_0=\log(e^{z_{legitimate}}+e^{z_{spam}}),\qquad z_1=z_{fraud}.\]
 La probabilité de fraude est $p_1=e^{z_1}/(e^{z_0}+e^{z_1})$. Pour une annotation binaire $y$, la perte s'écrit $\mathcal L=-y\log p_1-(1-y)\log(1-p_1)$. Cette formulation est équivalente à l'entropie croisée sur les deux logits regroupés ; elle ne nécessite pas d'annotations artificielles de spam.
 \subsection{Configuration de l'entraînement}
-\begin{table}[htbp]\centering\small\caption{Configuration du fine-tuning V4 sur CPU.}\begin{tabular}{ll}\toprule Paramètre & Valeur\\\midrule Exemples train / Dev &768 / 360\\ Époques / updates &2 / 192\\ Rang / alpha / dropout &8 / 16 / 0,05\\ Longueur maximale &256 tokens\\ Batch / accumulation &1 / 8\\ Optimiseur / taux &AdamW / 0,0001\\ Graine / gradient clipping &42 / 1,0\\ Durée rapportée &994,79 s\\\bottomrule\end{tabular}\end{table}
-L’entraînement est équilibré entre classes (384 exemples de chaque classe) et sources (256 exemples par source). Une expérience pilote de 64 exemples a d’abord confirmé que les adaptateurs étaient effectivement modifiés et sauvegardés. La perte diminue globalement durant les deux époques ; cette évolution ne suffit cependant pas à exclure le surapprentissage.
+\begin{table}[H]\centering\small\caption{Configuration du fine-tuning V4 sur CPU.}\label{tab:ph-config}\begin{tabular}{ll}\toprule Paramètre & Valeur\\\midrule Exemples train / Dev &768 / 360\\ Époques / updates &2 / 192\\ Rang / alpha / dropout &8 / 16 / 0,05\\ Longueur maximale &256 tokens\\ Batch / accumulation &1 / 8\\ Optimiseur / taux &AdamW / 0,0001\\ Graine / gradient clipping &42 / 1,0\\ Durée rapportée &994,79 s\\\bottomrule\end{tabular}\end{table}
+L’entraînement décrit dans le tableau~\ref{tab:ph-config} est équilibré entre classes (384 exemples de chaque classe) et sources (256 exemples par source). Une expérience pilote de 64 exemples a d’abord confirmé que les adaptateurs étaient effectivement modifiés et sauvegardés. La perte diminue globalement durant les deux époques ; cette évolution ne suffit cependant pas à exclure le surapprentissage.
 \subsection{Expérience pilote}
 Avant l'entraînement principal, une expérience pilote a été réalisée
 pour vérifier la faisabilité technique de l'approche LoRA sur CPU.
 
-\begin{table}[htbp]\centering\small\caption{Configuration et durée de l'expérience pilote LoRA sur CPU.}
+\begin{table}[H]\centering\small\caption{Configuration et durée de l'expérience pilote LoRA sur CPU.}\label{tab:ph-pilote}
 \begin{tabular}{@{}lr@{}}
 \toprule
 Paramètre & Valeur \\
@@ -106,9 +104,9 @@ Durée d'entraînement & 33,16 secondes \\
 \bottomrule
 \end{tabular}\end{table}
 
-Les résultats obtenus au seuil de 0,5 sont les suivants :
+Le tableau~\ref{tab:ph-pilote} indique que les huit mises à jour de l'optimiseur ont modifié les 44 tenseurs LoRA en 33,16 secondes.
 
-\begin{table}[htbp]\centering\small\caption{Performances sur les 60 exemples de développement du pilote LoRA au seuil de 0,5.}
+\begin{table}[H]\centering\small\caption{Performances sur les 60 exemples de développement du pilote LoRA au seuil de 0,5.}\label{tab:ph-pilote-perf}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 Indicateur & Avant adaptation & Après adaptation \\
@@ -121,7 +119,7 @@ FPR & 0 \% & 3,33 \% \\
 \bottomrule
 \end{tabular}\end{table}
 
-Au seuil de 0,9, le F1-score est passé de 72,34 \% à 80 \%, sans faux
+Au seuil de 0,5, le tableau~\ref{tab:ph-pilote-perf} montre que le rappel passe de 83,33\,\% à 90,00\,\%, tandis que le taux de faux positifs passe de 0 à 3,33\,\%. Au seuil de 0,9, le F1-score est passé de 72,34 \% à 80 \%, sans faux
 positif supplémentaire.
 
 Cette première expérimentation a confirmé :
@@ -143,20 +141,20 @@ La faible taille de l'échantillon ne permet toutefois pas de considérer ces r�
 \subsection{Apprentissage principal}
 La sélection de 768 messages d'entraînement comprend 256 exemples de chacune des sources Synthetic, Bilingual et Zenodo. Les 360 exemples Dev se répartissent respectivement en 140, 80 et 140 messages. Avec deux époques et une accumulation de huit gradients, 192 mises à jour de l'optimiseur sont rapportées. Le modèle adapté possède 308 073 219 paramètres, dont seuls les 540 672 paramètres LoRA sont entraînés.
 \begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_loss.png}\caption{Évolution de la perte d’entraînement LoRA, par groupes de 64 exemples.}\end{figure}
-\begin{table}[htbp]\centering\small\caption{Comparaison avant/après adaptation sur les mêmes 360 exemples Dev, seuil 0,5.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Horizon original&98,62\%&79,44\%&88,00\%&1,11\%\\ LoRA époque 1&98,77\%&89,44\%&93,88\%&1,11\%\\ LoRA époque 2&98,24\%&92,78\%&95,43\%&1,67\%\\\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\small\caption{Comparaison avant/après adaptation sur les mêmes 360 exemples Dev, seuil 0,5.}\label{tab:ph-adaptation}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Horizon original&98,62\%&79,44\%&88,00\%&1,11\%\\ LoRA époque 1&98,77\%&89,44\%&93,88\%&1,11\%\\ LoRA époque 2&98,24\%&92,78\%&95,43\%&1,67\%\\\bottomrule\end{tabular}\end{table}
 
-À seuil constant, la première époque réduit les omissions de 37 à 19 sans ajouter de fausse alerte sur les 360 messages de développement. La seconde récupère six détections en valeur nette au prix d'une fausse alerte supplémentaire.
+Le tableau~\ref{tab:ph-adaptation} montre qu'à seuil constant, la première époque réduit les omissions de 37 à 19 sans ajouter de fausse alerte sur les 360 messages de développement. La seconde récupère six détections en valeur nette au prix d'une fausse alerte supplémentaire.
 
 \section{Calibration, sélection et évaluation comparative}
 Les seuils sont explorés sur Dev. Pour le DL seul, le checkpoint E2 au seuil 0,35 donne un F1 de 96,02\,\% et un FPR de 1,67\,\%, mais atteint 7,5\,\% de FPR sur le sous-corpus bilingue. Plusieurs configurations sont donc comparées sur 2 889 messages : 1 892 légitimes et 997 positifs. Les seuils ont été fixés avant cette campagne, mais le jeu est réutilisé entre les versions ; les scores ne constituent pas une estimation finale indépendante.
-\begin{table}[htbp]\centering\small\caption{Comparaison sur le même corpus de 2 889 messages.}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule V1 SVM hybride&93,06\%&59,18\%&72,35\%&2,33\%\\ Horizon original&93,80\%&77,43\%&84,84\%&2,70\%\\ V3 hybride&100\%&63,89\%&77,97\%&0\%\\ V4 E1 Security&98,59\%&84,05\%&90,74\%&0,63\%\\ V4 E2 Performance&95,14\%&94,28\%&94,71\%&2,54\%\\ V4 E1 Hybrid&99,50\%&80,44\%&88,96\%&0,21\%\\ \textbf{V4 E2 Hybrid}&\textbf{98,69\%}&\textbf{90,47\%}&\textbf{94,40\%}&\textbf{0,63\%}\\\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\small\caption{Comparaison sur le même corpus de 2 889 messages.}\label{tab:ph-comparatif}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule V1 SVM hybride&93,06\%&59,18\%&72,35\%&2,33\%\\ Horizon original&93,80\%&77,43\%&84,84\%&2,70\%\\ V3 hybride&100\%&63,89\%&77,97\%&0\%\\ V4 E1 Security&98,59\%&84,05\%&90,74\%&0,63\%\\ V4 E2 Performance&95,14\%&94,28\%&94,71\%&2,54\%\\ V4 E1 Hybrid&99,50\%&80,44\%&88,96\%&0,21\%\\ \textbf{V4 E2 Hybrid}&\textbf{98,69\%}&\textbf{90,47\%}&\textbf{94,40\%}&\textbf{0,63\%}\\\bottomrule\end{tabular}\end{table}
 \begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_comparison.png}\caption{Comparaison des configurations de phishing sur le corpus commun.}\end{figure}
 \begin{figure}[H]\centering
 \includegraphics[width=.95\linewidth]{v4_tradeoff.pdf}
 \caption{Score F1 en fonction du taux de faux positifs sur les 2\,889 courriels du test comparatif. La ligne verticale marque la limite de 2\,\%.}
 \label{fig:phishing-fpr}
 \end{figure}
-Comme le montre la figure~\ref{fig:phishing-fpr}, V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
+Comme le montrent le tableau~\ref{tab:ph-comparatif} et la figure~\ref{fig:phishing-fpr}, V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
 
 \begin{figure}[H]
 \centering
@@ -170,7 +168,7 @@ Sur les 997 fraudes de la figure~\ref{fig:cm-test}, V4 E2 hybride en détecte 31
 Le gain de généralisation est particulièrement visible sur les corpus bilingue (42,86 à 95,45\,\%) et Zenodo (38,69 à 94,84\,\%). Le score synthétique diminue de 97,22 à 93,84\,\%. Le FPR bilingue reste de 4,55\,\%, malgré le FPR global favorable. Une validation spécifique du darija, des messages modernes et des données indépendantes demeure nécessaire. La différence de longueur maximale entre le modèle original (384 tokens dans le benchmark final) et V4 (256) limite l’attribution des gains au seul fine-tuning.
 \subsection{Performances multilingues}\label{performances-multilingues}
 
-\begin{table}[htbp]\centering\small\caption{Performances multilingues}
+\begin{table}[H]\centering\small\caption{Performances multilingues}\label{tab:ph-langues}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Langue & F1-score & Recall & FPR \\
@@ -184,15 +182,14 @@ Langue non renseignée & 94,84 \% & 92,07 \% & 0,85 \% \\
 \bottomrule
 \end{tabular}\end{table}
 
-Ces résultats confirment la capacité multilingue du système sur les
-langues évaluées.
+Parmi les quatre langues identifiées dans le tableau~\ref{tab:ph-langues}, le rappel est le plus élevé en arabe (93,62\,\%) et le plus faible en anglais (83,69\,\%).
 
 Une évaluation spécifique supplémentaire serait nécessaire pour
 caractériser précisément les performances de la V4 sur le darija.
 
 \subsection{Analyse ROC-AUC}\label{analyse-roc-auc}
 
-\begin{table}[htbp]\centering\small\caption{Analyse ROC-AUC}
+\begin{table}[H]\centering\small\caption{Analyse ROC-AUC}\label{tab:ph-roc}
 \begin{tabular}{@{}lr@{}}
 \toprule
 Modèle Deep Learning & ROC-AUC \\
@@ -204,9 +201,7 @@ Horizon LoRA --- époque 2 & 99,48 \% \\
 \bottomrule
 \end{tabular}\end{table}
 
-L'augmentation du ROC-AUC indique une amélioration de la capacité du
-modèle à distinguer les exemples positifs et négatifs sur le corpus
-évalué.
+Le tableau~\ref{tab:ph-roc} montre que la ROC-AUC passe de 96,92\,\% avant adaptation à 99,48\,\% après deux époques. Le modèle distingue ainsi mieux les courriels frauduleux des courriels légitimes sur ce corpus.
 
 Le ROC-AUC de 99,48 \% correspond au Transformer personnalisé et non à
 une mesure ROC-AUC de la fusion binaire complète.
