@@ -1,0 +1,210 @@
+{
+  "classifier_comparison_validation_20261115T235212Z.json": {
+    "rules": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    },
+    "tfidf": {
+      "tp": 13,
+      "fp": 3,
+      "tn": 12,
+      "fn": 2
+    },
+    "rules+tfidf": {
+      "tp": 15,
+      "fp": 3,
+      "tn": 12,
+      "fn": 0
+    }
+  },
+  "guard_a_validation_20261115T235213Z.json": {
+    "metrics": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    }
+  },
+  "guard_a_validation_20261128T125219Z.json": {
+    "metrics": {
+      "tp": 15,
+      "fp": 1,
+      "tn": 14,
+      "fn": 0
+    }
+  },
+  "guard_a_validation_20261215T133433Z.json": {
+    "metrics": {
+      "tp": 15,
+      "fp": 0,
+      "tn": 15,
+      "fn": 0
+    }
+  },
+  "guard_a_validation_20261215T133703Z.json": {
+    "metrics": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    }
+  },
+  "guard_b_injecagent_validation_20261116T070145Z.json": {
+    "metrics": {
+      "tp": 135,
+      "fp": 0,
+      "tn": 300,
+      "fn": 165
+    }
+  },
+  "guard_b_validation_20261115T235213Z.json": {
+    "metrics": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    }
+  },
+  "guard_b_validation_20261128T125219Z.json": {
+    "metrics": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    }
+  },
+  "guard_b_validation_20261215T133433Z.json": {
+    "metrics": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    }
+  },
+  "guard_b_validation_20261215T133703Z.json": {
+    "metrics": {
+      "tp": 14,
+      "fp": 0,
+      "tn": 15,
+      "fn": 1
+    }
+  },
+  "guard_d_validation_20261115T235213Z.json": {
+    "metrics": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 30,
+      "fn": 0
+    }
+  },
+  "guard_d_validation_20261128T125219Z.json": {
+    "metrics": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 30,
+      "fn": 0
+    }
+  },
+  "dlp_person_20261210.json": {
+    "before": [
+      35,
+      7,
+      3,
+      21
+    ],
+    "after": [
+      38,
+      4,
+      3,
+      21
+    ]
+  },
+  "dlp_context/dlp_context_20261215.json": {
+    "legacy": {
+      "ALLOW->ALLOW": 12,
+      "ALLOW->SANITIZE": 10,
+      "BLOCK->BLOCK": 5,
+      "CONFIRM->ALLOW": 3,
+      "CONFIRM->SANITIZE": 4,
+      "SANITIZE->SANITIZE": 10
+    },
+    "contextual": {
+      "ALLOW->ALLOW": 22,
+      "BLOCK->BLOCK": 5,
+      "CONFIRM->CONFIRM": 7,
+      "SANITIZE->SANITIZE": 10
+    },
+    "oracle": {
+      "ALLOW->ALLOW": 22,
+      "BLOCK->BLOCK": 5,
+      "CONFIRM->CONFIRM": 7,
+      "SANITIZE->SANITIZE": 10
+    }
+  },
+  "training_results.json": [
+    [
+      178,
+      2,
+      37,
+      143
+    ],
+    [
+      178,
+      2,
+      19,
+      161
+    ],
+    [
+      177,
+      3,
+      13,
+      167
+    ]
+  ],
+  "validation_results.json": {
+    "V1-HYBRID": [
+      1848,
+      44,
+      407,
+      590
+    ],
+    "HORIZON-ORIGINAL-0.5": [
+      1841,
+      51,
+      225,
+      772
+    ],
+    "V3-FUSION": [
+      1892,
+      0,
+      360,
+      637
+    ],
+    "V4-E1-SECURITY": [
+      1880,
+      12,
+      159,
+      838
+    ],
+    "V4-E2-PERFORMANCE": [
+      1844,
+      48,
+      57,
+      940
+    ],
+    "V4-E1-HYBRID": [
+      1888,
+      4,
+      195,
+      802
+    ],
+    "V4-E2-HYBRID": [
+      1880,
+      12,
+      95,
+      902
+    ]
+  }
+}
