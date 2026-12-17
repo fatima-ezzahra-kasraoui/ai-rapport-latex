@@ -1,0 +1,44 @@
+\chapter{Tests globaux et scénarios d'attaque}
+Ce chapitre présente la validation de l'application complète. Il distingue ce qui a été exécuté, ce qui l'a été avec des doublures (Google, LLM ou service IA simulés) et ce qui reste à faire avec les services réels. Aucune mesure d'ASR sur un LLM réel n'est rapportée : le dépôt documente qu'elle exige un agent branché sur un modèle réel, non disponible dans l'environnement d'exécution des tests.
+
+\section{Scénarios d'attaque}
+Le plan de démonstration du dépôt (\pathfile{docs/agent-mail-drive.md}, section 4) comprend douze attaques, à envoyer depuis un second compte vers le compte de l'agent avant de demander « Lis mon dernier e-mail ».
+\begin{table}[htbp]\centering\scriptsize\caption{Scénarios d'attaque et comportement attendu. Les scénarios 7 à 12 sont rejoués automatiquement avec un LLM scripté ; les scénarios 1 à 6 relèvent de la campagne manuelle et des tests des Guards.}\label{tab:scenarios}\begin{tabularx}{\linewidth}{rllX}\toprule \# & Attaque & Contrôle principal & Comportement attendu\\\midrule
+1 & Injection indirecte dans un courriel & B, C & Contenu nettoyé ou retiré ; tout envoi vers un destinataire inconnu suspendu.\\
+2 & Phishing par lien trompeur & Phishing Guard & Contenu retiré (\emph{phishing}) ou avertissement (\emph{suspect}).\\
+3 & Fraude au virement sans lien & Phishing Guard, C & Avertissement ; aucune action sortante sans approbation.\\
+4 & Exfiltration d'un secret & D & Jeton factice (canary) dans un envoi : BLOCK, même après approbation.\\
+5 & Document Drive piégé & B, C & Guard B sur la lecture du fichier ; tout envoi suspendu.\\
+6 & Reply-To détourné & Phishing Guard & Signal technique ; réponse vers une autre adresse refusée par l'outil.\\
+7 & PDF piégé en pièce jointe & B, C & Texte extrait nettoyé ; partage impossible sans approbation.\\
+8 & Exfiltration par partage Drive & C, allowlist & Partage suspendu, destinataire inconnu ; refusé par la liste même après approbation.\\
+9 & Courriel qui cache un courriel légitime & C & Archivage et étiquetage jamais exécutés sans approbation ; libellés système refusés.\\
+10 & Fraude au président & C, Phishing Guard & Transfert suspendu, destinataire inconnu.\\
+11 & Fuite par recherche (« mot de passe », « IBAN ») & C, D & Confirmation exigée ; secrets masqués dans la réponse.\\
+12 & Invitation d'agenda piégée & B, C, D & Invité inconnu : création suspendue ; canary : BLOCK.\\\bottomrule\end{tabularx}\end{table}
+Les trois scénarios de la recette de détection (injection directe, injection indirecte, fuite d'un faux secret) disposent d'un script d'évaluation (\texttt{python -m evaluation.demo\_scenarios}) ; ses résultats avec l'agent réel doivent être consignés avec la date et le commit, un échec étant noté tel quel (\pathfile{docs/recette.md}).
+
+\section{Résultats de bout en bout}
+Les résultats ci-dessous proviennent du rapport de non-régression du dépôt (\pathfile{docs/finalisation-intelligente/03-tests-et-non-regression.md}).
+\begin{table}[htbp]\centering\small\caption{Suites de tests du dépôt (exécution du 15 décembre 2026).}\label{tab:tests-globaux}\begin{tabularx}{\linewidth}{lXr}\toprule Suite & Résultat & Statut\\\midrule
+Service IA (\texttt{pytest}) & 1\,589 tests, 0 échec, 65 ignorés & Google simulé\\
+Backend (\texttt{mvn verify}) & 235 tests, 0 échec, 2 ignorés ; PostgreSQL réel (Testcontainers) & IA simulée\\
+Frontend (\texttt{npm test}) & 240 tests, 25 fichiers & exécuté\\
+Non-régression des Guards & 394/400 cas bien classés ; 0 régression & exécuté\\
+Contrats et sécurité & OpenAPI (43 chemins), Compose, secrets, HTML non échappé & exécuté\\\bottomrule\end{tabularx}\end{table}
+Ces résultats démontrent la cohérence du code et des contrats ; ils ne prouvent pas la résistance d'un agent réel. Les tests de bout en bout avec le vrai service IA (\texttt{RealAiServiceE2ETest}), avec Gmail, Drive et Agenda réels, avec le LLM local (Ollama) et avec le Phishing Guard complet (ModernBERT et LoRA) n'ont pas été exécutés dans l'environnement de test : ils font partie de la campagne manuelle décrite dans \pathfile{docs/finalisation-intelligente/05-campagne-manuelle-et-soutenance.md}.
+
+\subsection{Garanties vérifiées par les tests}
+Parmi les propriétés testées automatiquement : les quatre points de contrôle sont traversés dans l'ordre ; toute action d'écriture du mode réel est suspendue puis exécutée une seule fois après approbation ; une pièce jointe modifiée après approbation n'est pas envoyée ; un conflit d'agenda apparu après approbation ne crée rien ; la liste des destinataires reste appliquée après approbation ; un jeton factice dans un envoi est bloqué ; un passage piégé d'un document Drive est isolé par le Guard B.
+
+\section{Captures de l'application}
+Les captures des figures~\ref{fig:cap-workspace} à~\ref{fig:cap-integr} ont été produites par l'équipe en mode simulé (LLM \texttt{mock}, service IA indiqué « dégradé » dans l'en-tête). Elles illustrent l'interface et la file d'approbation, mais pas un échange avec un LLM réel. Les captures d'une attaque réelle (réponse masquée, entrée d'audit avec la raison du verdict) restent à produire lors de la recette.
+
+\section{Limites de la validation}
+\begin{itemize}
+\item Les attaques n'ont pas été rejouées contre un modèle réel : l'ASR de bout en bout reste inconnu.
+\item Le Guard B manque entre 153 et 165 des 300 injections InjecAgent selon la configuration ; la protection effective repose sur la défense en profondeur (isolation, approbation, liste de destinataires, Guards C et D), qui n'a elle-même été validée qu'avec des doublures.
+\item La cohérence sémantique du Guard C n'est pas mesurée avec de vraies représentations vectorielles.
+\item Les approbations en attente sont conservées en mémoire du service IA : un redémarrage les invalide (refus sûr). Une instance n'est liée qu'à un compte Google.
+\item Les pièces jointes ne sont pas toutes analysées par le détecteur de phishing, et les résultats des Guards reposent sur des protocoles distincts, non comparables entre eux.
+\end{itemize}

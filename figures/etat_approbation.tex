@@ -1,0 +1,15 @@
+\begin{tikzpicture}[
+  s/.style={draw=navy,fill=lightblue,rounded corners=3pt,align=center,font=\scriptsize,minimum width=22mm,minimum height=8mm},
+  e/.style={draw=gold,fill=lightgold,rounded corners=3pt,align=center,font=\scriptsize,minimum width=22mm,minimum height=8mm},
+  arr/.style={-{Latex[length=2mm]},thick,draw=navy},>=Latex]
+\node[s](p){PENDING};
+\node[s,above right=4mm and 22mm of p](a){APPROVED};
+\node[s,right=22mm of p](r){REJECTED};
+\node[s,below right=4mm and 22mm of p](x){EXPIRED / CANCELLED};
+\draw[arr](p)--(a);\draw[arr](p)--(r);\draw[arr](p)--(x);
+\node[e,right=20mm of a](ns){NOT\_STARTED};
+\node[e,right=12mm of ns](ex){EXECUTING};
+\node[e,above right=3mm and 10mm of ex,xshift=-6mm](ok){EXECUTED};
+\node[e,below right=3mm and 10mm of ex,xshift=-6mm](ko){FAILED / BLOCKED};
+\draw[arr](a)--(ns);\draw[arr](ns)--(ex);\draw[arr](ex)--(ok);\draw[arr](ex)--(ko);
+\end{tikzpicture}

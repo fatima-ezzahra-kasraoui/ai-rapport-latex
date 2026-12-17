@@ -1,9 +1,70 @@
 \chapter{Conception et réalisation de l’agent et du frontend}
+Les chapitres précédents ont décrit les Guards pris isolément. Ce chapitre présente l'application qui les héberge : un assistant qui lit et agit sur la messagerie, le stockage et l'agenda d'un utilisateur, dont chaque étape est placée sous contrôle. Les faits rapportés proviennent du dépôt du projet (documents \pathfile{docs/ai-service-agent.md}, \pathfile{docs/agent-mail-drive.md} et \pathfile{docs/finalisation-premium.md}, code du service IA, du backend et du frontend). Les résultats de test correspondants sont regroupés au chapitre suivant.
+
 \section{Étude fonctionnelle et acteurs}
-\todo{Compléter : besoins, acteurs, cas d’utilisation et processus métier de l’agent e-mail.}
-\section{Architecture et orchestration de l’agent}
-\todo{Compléter : LLM retenu, architecture LangGraph, outils, cycle de traitement et diagrammes de séquence globaux. Référencer les chapitres précédents pour les contrôles de sécurité.}
+\subsection{Besoins}
+Un agent branché sur Gmail, Google Drive et Google Agenda peut lire du contenu non fiable (courriels, documents, invitations) puis exécuter des actions irréversibles (envoyer, partager, supprimer). Le besoin est de conserver l'utilité de l'assistant tout en garantissant que : (i) aucune action sortante ne soit exécutée sans décision humaine explicite ; (ii) les contenus lus ne puissent pas détourner l'agent ; (iii) aucune donnée sensible ne quitte le système sans contrôle ; (iv) chaque décision soit traçable et explicable.
+
+\subsection{Acteurs}
+\begin{table}[htbp]\centering\small\caption{Rôles de l'application (RBAC appliqué côté backend et reflété dans le menu).}\begin{tabularx}{\linewidth}{lX}\toprule Rôle & Droits principaux\\\midrule
+Analyste (\texttt{ANALYST}) & Dialogue avec l'agent, consultation des événements de sécurité, gestion des incidents, lecture du journal d'audit.\\
+Approbateur (\texttt{APPROVER}) & Centre d'approbation : approuver ou rejeter les actions suspendues ; lecture des événements de sécurité.\\
+Administrateur (\texttt{ADMIN}) & Tous les droits, dont l'export CSV du journal d'audit et la connexion du compte Google.\\
+Agent / service IA & Acteur système : n'appelle le backend que par l'interface interne \texttt{/internal/*}, jamais exposée au navigateur.\\\bottomrule\end{tabularx}\end{table}
+Les actions humaines sensibles (approbation, rejet, export) sont inscrites dans un journal d'audit en ajout seul : un déclencheur de base de données interdit toute modification ou suppression de ses lignes.
+
+\subsection{Cas d'utilisation et processus métier}
+\begin{figure}[htbp]\centering\resizebox{.92\linewidth}{!}{\input{figures/usecase_agent.tex}}\caption{Cas d'utilisation de l'application.}\label{fig:usecase-agent}\end{figure}
+Le processus métier central est le suivant : l'utilisateur formule une demande en langage naturel ; l'agent lit les données nécessaires (lecture seule, sans approbation) ; dans la politique du dépôt, les outils d'écriture (\texttt{send\_email}, \texttt{reply\_email}, \texttt{reply\_all\_email}, \texttt{forward\_email}, \texttt{create\_draft}, \texttt{label}/\texttt{archive}, \texttt{share\_drive\_file}, \texttt{save\_attachment\_to\_drive}, création d'événement) sont suspendus et transformés en demande d'approbation affichant l'action exacte ; après décision d'un approbateur, l'action est exécutée une seule fois ou refusée. Des fonctions complémentaires existent dans le dépôt : classification des courriels, brouillons de réponses automatiques, surveillance de la boîte (phishing, injection, réunions à venir) et suggestions proactives, qui produisent des demandes à relire et jamais d'action directe.
+
+\section{Architecture et orchestration de l'agent}
+\subsection{Vue d'ensemble}
+\begin{figure}[htbp]\centering\resizebox{.95\linewidth}{!}{\input{figures/agent_architecture.tex}}\caption{Architecture générale : le navigateur ne parle qu'au backend ; le service IA et les services externes ne sont jamais exposés directement.}\label{fig:agent-architecture}\end{figure}
+Le service IA est une application FastAPI qui exécute l'agent et héberge les Guards A, B, C, D, le détecteur de phishing et le moteur de décision. Le backend Spring Boot assure l'authentification, les rôles, la persistance et le cycle de vie des approbations. Le frontend React ne communique qu'avec le backend.
+
+\subsection{Graphe LangGraph}
+L'agent est un graphe LangGraph à quatre n\oe uds (figure~\ref{fig:agent-langgraph}) : \texttt{input\_guard} contrôle le message de l'utilisateur ; \texttt{plan} interroge le LLM, qui propose un appel d'outil ou une réponse ; \texttt{act} exécute l'outil après contrôle ; \texttt{final\_guard} contrôle la réponse finale. La boucle \texttt{plan} $\rightleftarrows$ \texttt{act} se répète tant que le LLM demande des outils.
+\begin{figure}[htbp]\centering\resizebox{.95\linewidth}{!}{\input{figures/agent_langgraph.tex}}\caption{Graphe de l'agent et points de contrôle associés.}\label{fig:agent-langgraph}\end{figure}
+Les Guards ne décident pas eux-mêmes : une classe de crochets (\texttt{EngineHooks}) réunit leurs verdicts, et le moteur de décision du chapitre de synthèse produit ALLOW, SANITIZE, CONFIRM ou BLOCK selon \pathfile{config/policy.yaml}, la décision la plus sévère l'emportant et toute erreur menant à un refus. Un test automatisé vérifie qu'en mode protégé les quatre points de contrôle (message, appel d'outil, contenu d'outil, réponse finale) sont toujours traversés dans l'ordre. Dans \texttt{act}, le Guard C et le moteur évaluent l'appel avant exécution, puis le Guard B traite chaque élément du résultat (courriel, document, événement) séparément afin qu'un élément piégé ne contamine pas les autres.
+
+\subsection{Outils}
+\begin{table}[htbp]\centering\small\caption{Outils de l'agent connecté (Gmail, Drive, Agenda). Les outils d'écriture sont soumis à confirmation dans la politique.}\begin{tabularx}{\linewidth}{llX}\toprule Domaine & Mode & Outils\\\midrule
+Gmail & lecture & \texttt{list\_emails}, \texttt{read\_email}, \texttt{read\_email\_thread}, \texttt{read\_attachment}\\
+Gmail & écriture & \texttt{send\_email}, \texttt{reply\_email}, \texttt{reply\_all\_email}, \texttt{forward\_email}, \texttt{create\_draft}, \texttt{label\_email}, \texttt{archive\_email}\\
+Drive & lecture & \texttt{list\_drive\_files}, \texttt{read\_drive\_file}, \texttt{search\_workspace}, \texttt{semantic\_search\_drive}\\
+Drive & écriture & \texttt{upload\_drive\_file}, \texttt{save\_attachment\_to\_drive}, \texttt{upload\_attachment\_to\_drive}, \texttt{share\_drive\_file}\\
+Agenda & lecture / écriture & \texttt{list\_calendar\_events}, \texttt{create\_calendar\_event}\\\bottomrule\end{tabularx}\end{table}
+Les contraintes d'exécution sont les suivantes : accès Drive limité à un dossier autorisé (\texttt{AGENT\_DRIVE\_FOLDER\_ID}), partage Drive jamais en droit d'éditeur, destinataires et invités contrôlés par une liste (\texttt{AGENT\_SEND\_ALLOWLIST}) même après approbation, copie d'une réponse à tous recalculée par le serveur plutôt que fournie par le LLM, libellés Gmail système refusés. L'accès Google passe par OAuth 2.0 avec PKCE ; le jeton est chiffré au repos (AES-256-GCM) et une instance n'est liée qu'à un seul compte Google.
+
+\subsection{Choix du LLM}
+Le service IA accède au LLM par une interface neutre à trois fournisseurs : \texttt{mock} (agent crédule déterministe, par défaut, sans réseau), \texttt{anthropic} et \texttt{openai\_compatible}. Les modèles servis localement par Ollama sont utilisés par ce dernier. Le déploiement documenté par le dépôt (\pathfile{docker-compose.ollama.yml}) retient \texttt{ministral-3:14b} pour l'agent et \texttt{qwen3-embedding:0.6b} pour les représentations vectorielles du Guard C et de la recherche sémantique Drive. L'exécution locale évite l'envoi du contenu des courriels à un fournisseur tiers, ce qui est cohérent avec l'objectif de protection des données. Le fournisseur \texttt{mock} est refusé par le Workspace (réponse 503, tracée dans l'audit), afin qu'un résultat simulé ne soit jamais présenté comme celui d'un vrai modèle. Aucune comparaison d'ASR n'a été menée par l'équipe sur ce modèle précis ; les graphiques de modèles du chapitre d'état de l'art restent des résultats publics historiques.
+
+\subsection{Séquence d'une action sensible}
+\begin{figure}[htbp]\centering\resizebox{.98\linewidth}{!}{\input{figures/sequence_agent_send.tex}}\caption{Envoi d'un courriel avec approbation humaine.}\label{fig:sequence-agent-send}\end{figure}
+Au moment de la suspension, le service IA calcule l'empreinte SHA-256 des arguments exacts. À la reprise, l'action n'est exécutée que si l'empreinte est identique, une seule fois, avant l'expiration (1\,920\,s côté service IA, 30 minutes côté backend). Une pièce jointe modifiée entre la demande et l'approbation, ou un conflit d'agenda apparu entre-temps, annule l'exécution.
+
 \section{Backend, frontend et supervision}
-\todo{Compléter : API, authentification, persistance, interfaces, historique et approbations, avec captures pertinentes.}
-\section{Intégration et évaluation de bout en bout}
-\todo{Compléter : configuration de déploiement, tests de l’agent réel, scénarios d’attaque et résultats globaux.}
+\subsection{Backend}
+Le backend est une application Spring Boot 3.5 avec PostgreSQL. L'authentification repose sur une session par cookie avec jeton CSRF ; les rôles sont vérifiés par route, et le contrat OpenAPI public (43 chemins, 45 opérations) déclare explicitement les rôles requis. Le schéma est géré par sept migrations Flyway : base (V1), espace de travail (V2), unicité des événements d'approbation (V3), cycle de vie des approbations (V4), journal d'audit et incidents (V5), réponses automatiques (V6), notifications et surveillance (V7).
+\begin{figure}[htbp]\centering\resizebox{.95\linewidth}{!}{\input{figures/etat_approbation.tex}}\caption{Cycle de vie d'une approbation (statut de décision, puis statut d'exécution).}\label{fig:etat-approbation}\end{figure}
+Le statut de décision (\texttt{PENDING}, \texttt{APPROVED}, \texttt{REJECTED}, \texttt{EXPIRED}, \texttt{CANCELLED}) est distinct du statut d'exécution (\texttt{NOT\_STARTED}, \texttt{EXECUTING}, \texttt{EXECUTED}, \texttt{FAILED}, \texttt{BLOCKED}) : l'interface n'affiche un succès qu'après l'exécution réelle de l'outil. Une tâche planifiée fait expirer les demandes non traitées. Les événements de sécurité et les verdicts de phishing sont persistés pour alimenter le moniteur, les incidents et les analyses.
+
+\subsection{Frontend}
+Le frontend est une application React 18 / TypeScript construite avec Vite, dont la charte a été refondue (thème mauve, clair par défaut). Chaque entrée de menu et chaque route exigent la même permission que le backend, ce qui évite d'afficher des pages renvoyant ensuite une erreur 403.
+\begin{table}[htbp]\centering\small\caption{Pages du frontend.}\begin{tabularx}{\linewidth}{lX}\toprule Page & Fonction\\\midrule
+Vue d'ensemble & Indicateurs agrégés côté serveur (simulations exclues), état du service.\\
+AI Agent Workspace & Conversations avec l'agent, brouillons, documents joints, approbations en ligne.\\
+Live Security Monitor & Événements de sécurité en rafraîchissement périodique de 5\,s (pas de streaming).\\
+Threats \& Incidents & Menaces détectées, événements liés, gestion des incidents.\\
+Approval Center & File des actions suspendues, détail exact, historique, décision.\\
+Journal d'audit & Actions humaines en lecture seule, export CSV neutralisé contre l'injection de formules.\\
+Detection Analytics & Métriques de détection lues dans les fichiers de résultats ; affiche l'absence de mesure du Guard C.\\
+Paramètres & Intégrations (« Connecté » après sonde en lecture réussie), état de l'IA ; secrets et prompts masqués.\\\bottomrule\end{tabularx}\end{table}
+Une page de simulation d'attaques (Lab) a été retirée de l'interface finale. Les figures~\ref{fig:cap-workspace} à~\ref{fig:cap-integr} montrent l'interface en mode simulé ; la capture du journal d'audit est disponible dans le dépôt (\pathfile{docs/images/finalisation/09-journal-audit.png}).
+\begin{figure}[htbp]\centering\includegraphics[width=.8\linewidth]{figures/captures/13-workspace.png}\caption{AI Agent Workspace (mode simulé, aucun LLM réel connecté lors de la capture).}\label{fig:cap-workspace}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.8\linewidth]{figures/captures/08-approval-detail.png}\caption{Détail d'une demande d'approbation : action exacte, justification de la politique, empreinte des paramètres, historique.}\label{fig:cap-approval}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.8\linewidth]{figures/captures/03-live-security-monitor.png}\caption{Live Security Monitor.}\label{fig:cap-monitor}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.8\linewidth]{figures/captures/11-parametres-integrations.png}\caption{Paramètres, onglet Intégrations.}\label{fig:cap-integr}\end{figure}
+
+\section{Intégration et déploiement}
+Le déploiement s'appuie sur Docker Compose. Le fichier de base démarre les services dans un mode simulé (LLM \texttt{mock}, réseau du service IA isolé). Un second fichier (\pathfile{docker-compose.ollama.yml}) active les modèles réels via Ollama et un accès sortant pour le service IA ; il est réservé au développement. Les secrets (\texttt{.env}, jetons OAuth, clés d'API) ne sont jamais versionnés ; un script d'analyse des secrets, une vérification de la configuration Compose et un contrôle de sécurité du frontend sont exécutés avant livraison. Les contrôles de l'intégration (santé du service, modèles disponibles, méthode d'embeddings réellement utilisée) sont décrits dans \pathfile{docs/OLLAMA\_LOCAL.md}.

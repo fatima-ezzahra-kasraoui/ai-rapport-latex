@@ -1,0 +1,15 @@
+\begin{tikzpicture}[
+  n/.style={draw=navy,fill=lightblue,rounded corners=2pt,align=center,font=\scriptsize,minimum height=9mm,minimum width=24mm},
+  g/.style={draw=gold,fill=lightgold,rounded corners=2pt,align=center,font=\tiny,minimum width=24mm},
+  arr/.style={-{Latex[length=2mm]},thick,draw=navy},>=Latex]
+\node[n](in){input\_guard};
+\node[n,right=13mm of in](pl){plan\\(LLM)};
+\node[n,right=13mm of pl](ac){act\\(outils)};
+\node[n,right=13mm of ac](fg){final\_guard};
+\node[g,below=4mm of in]{Guard A + moteur};
+\node[g,below=10mm of ac]{C puis B + moteur};
+\node[g,below=4mm of fg]{Guard D + moteur};
+\draw[arr](in)--(pl);\draw[arr](pl)--(ac);
+\draw[arr](ac.south west)to[bend left=30]node[above=3mm,font=\tiny]{résultat}(pl.south east);
+\draw[arr](pl.north)to[out=75,in=105,looseness=1.5]node[above,font=\tiny]{réponse finale}(fg.north);
+\end{tikzpicture}

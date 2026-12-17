@@ -1,0 +1,22 @@
+\begin{tikzpicture}[
+  scale=0.9,transform shape,
+  p/.style={draw=navy,fill=lightblue,rounded corners=2pt,minimum width=2.3cm,minimum height=0.7cm,align=center,font=\scriptsize},
+  life/.style={dashed,draw=bluegray},
+  m/.style={-{Latex[length=2mm]},thick,draw=navy},
+  r/.style={-{Latex[length=2mm]},thick,dashed,draw=bluegray},
+  l/.style={font=\tiny,fill=white,inner sep=1pt}]
+\node[p](u)at(0,0){Utilisateur};\node[p](f)at(2.9,0){Frontend};\node[p](b)at(5.8,0){Backend};\node[p](a)at(8.7,0){Service IA};\node[p](g)at(11.6,0){Gmail};
+\foreach \x in {0,2.9,5.8,8.7,11.6}{\draw[life](\x,-0.4)--(\x,-8.6);}
+\draw[m](0,-1)--(2.9,-1)node[midway,above,l]{« envoie ce brouillon »};
+\draw[m](2.9,-1.7)--(5.8,-1.7)node[midway,above,l]{POST message};
+\draw[m](5.8,-2.4)--(8.7,-2.4)node[midway,above,l]{/agent/run};
+\node[draw=gold,fill=lightgold,font=\tiny,align=center,text width=3.4cm]at(8.7,-3.3){Guard A, plan LLM,\\Guard C + moteur : CONFIRM};
+\draw[r](8.7,-4.2)--(5.8,-4.2)node[midway,above,l]{action suspendue + empreinte};
+\draw[r](5.8,-4.8)--(2.9,-4.8)node[midway,above,l]{approbation PENDING};
+\draw[m](0,-5.4)--(2.9,-5.4)node[midway,above,l]{Approuver};
+\draw[m](2.9,-5.4)--(5.8,-5.4);
+\draw[m](5.8,-6.0)--(8.7,-6.0)node[midway,above,l]{/approvals/\{id\}/resume};
+\node[draw=gold,fill=lightgold,font=\tiny,align=center,text width=3.4cm]at(8.7,-6.8){Empreinte SHA-256 identique ?\\Guard D, allowlist};
+\draw[m](8.7,-7.4)--(11.6,-7.4)node[midway,above,l]{envoi (une seule fois)};
+\draw[r](8.7,-8.2)--(5.8,-8.2)node[midway,above,l]{EXECUTED / BLOCKED};
+\end{tikzpicture}

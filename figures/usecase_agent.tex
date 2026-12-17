@@ -1,0 +1,17 @@
+\begin{tikzpicture}[
+  act/.style={draw=navy,fill=lightblue,rounded corners=2pt,align=center,font=\scriptsize,minimum height=8mm,minimum width=22mm},
+  uc/.style={draw=bluegray,fill=white,ellipse,align=center,font=\scriptsize,minimum height=8mm,text width=34mm},
+  arr/.style={thick,draw=bluegray},>=Latex]
+\node[act](an) at (0,2.4){Analyste};
+\node[act](ap) at (0,0){Approbateur};
+\node[act](ad) at (0,-2.4){Administrateur};
+\node[uc](u1) at (6,3.6){Dialoguer avec l'agent\\(e-mails, Drive, agenda)};
+\node[uc](u2) at (6,1.8){Consulter menaces et incidents};
+\node[uc](u3) at (6,0){Approuver ou rejeter\\une action sensible};
+\node[uc](u4) at (6,-1.8){Consulter et exporter\\le journal d'audit};
+\node[uc](u5) at (6,-3.6){Connecter le compte Google,\\vérifier les intégrations};
+\draw[arr](an)--(u1);\draw[arr](an)--(u2);\draw[arr](an)--(u4);
+\draw[arr](ap)--(u3);\draw[arr](ap)--(u2);
+\draw[arr](ad)--(u3);\draw[arr](ad)--(u4);\draw[arr](ad)--(u5);
+\draw[arr](ad)--(u1);
+\end{tikzpicture}

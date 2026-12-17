@@ -1,0 +1,14 @@
+\begin{tikzpicture}[
+  box/.style={draw=navy,fill=lightblue,rounded corners=2pt,align=center,font=\scriptsize,minimum height=9mm,minimum width=26mm},
+  ext/.style={draw=gold,fill=lightgold,rounded corners=2pt,align=center,font=\scriptsize,minimum height=9mm,minimum width=26mm},
+  arr/.style={-{Latex[length=2mm]},thick,draw=navy},>=Latex]
+\node[box](fe){Frontend React\\(navigateur)};
+\node[box,right=18mm of fe](be){Backend Spring Boot\\sessions, RBAC, approbations};
+\node[box,right=24mm of be](ai){Service IA FastAPI\\agent + Guards + moteur};
+\node[ext,below=10mm of be](db){PostgreSQL\\Flyway V1--V7};
+\node[ext,above=10mm of ai](llm){LLM et embeddings\\Ollama / API};
+\node[ext,below=10mm of ai](g){Gmail, Drive, Agenda\\OAuth 2.0 (PKCE)};
+\draw[arr](fe)--node[above,font=\tiny]{HTTPS}(be);
+\draw[arr](be)--node[above,font=\tiny]{/internal/*}(ai);
+\draw[arr](be)--(db);\draw[arr](ai)--(llm);\draw[arr](ai)--(g);
+\end{tikzpicture}
