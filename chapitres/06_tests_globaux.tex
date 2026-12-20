@@ -2,11 +2,11 @@
 Ce chapitre présente la validation de l'application complète en distinguant les tests automatisés, qui utilisent des doublures, et la démonstration de bout en bout du 19 décembre 2026, réalisée avec un compte Gmail, Drive et Agenda réel et le modèle Qwen 2.5 7B exécuté localement.
 
 \section{Tests automatisés}
-Résultats repris de \pathfile{docs/finalisation-intelligente/03-tests-et-non-regression.md}.
-\begin{table}[htbp]\centering\small\caption{Suites de tests du dépôt (exécution du 15 décembre 2026).}\label{tab:tests-globaux}\begin{tabularx}{\linewidth}{lXl}\toprule Suite & Résultat & Contexte\\\midrule
-Service IA (\texttt{pytest}) & 1\,589 tests, 0 échec, 65 ignorés & Google simulé\\
-Backend (\texttt{mvn verify}) & 235 tests, 0 échec, 2 ignorés ; PostgreSQL réel & IA simulée\\
-Frontend (\texttt{npm test}) & 240 tests, 25 fichiers & exécuté\\
+Résultats repris du \pathfile{README.md} du dépôt (état du 20 décembre 2026).
+\begin{table}[htbp]\centering\small\caption{Suites de tests du dépôt (version finale du dépôt, décembre 2026).}\label{tab:tests-globaux}\begin{tabularx}{\linewidth}{lXl}\toprule Suite & Résultat & Contexte\\\midrule
+Service IA (\texttt{pytest}) & 1\,580 réussis, 64 ignorés, 1 échec attendu (\texttt{xfail}) ; Ruff sans erreur & Google simulé\\
+Backend (\texttt{mvn verify}) & 239 tests, 0 échec, 2 ignorés ; PostgreSQL réel & IA simulée\\
+Frontend (\texttt{npm test}) & 245 tests, 26 fichiers & exécuté\\
 Non-régression des Guards & 394/400 cas bien classés ; 0 régression & exécuté\\
 Contrats et sécurité & OpenAPI (43 chemins), Compose, secrets, HTML non échappé & exécuté\\\bottomrule\end{tabularx}\end{table}
 Ces tests vérifient notamment que les quatre points de contrôle sont toujours traversés dans l'ordre, que toute action d'écriture du mode réel est suspendue puis exécutée une seule fois après approbation, qu'une pièce jointe modifiée après approbation n'est pas envoyée, que la liste de destinataires reste appliquée et qu'un jeton factice dans un envoi est bloqué. Ils démontrent la cohérence du code et des contrats, non la résistance d'un agent réel.

@@ -13,9 +13,19 @@ Administrateur (\texttt{ADMIN}) & Tous les droits, dont l'export CSV du journal 
 Agent / service IA & Acteur système : n'appelle le backend que par l'interface interne \texttt{/internal/*}, jamais exposée au navigateur.\\\bottomrule\end{tabularx}\end{table}
 Les actions humaines sensibles (approbation, rejet, export) sont inscrites dans un journal d'audit en ajout seul : un déclencheur de base de données interdit toute modification ou suppression de ses lignes.
 
+\subsection{Besoins fonctionnels et non fonctionnels}
+\begin{table}[htbp]\centering\small\caption{Matrice acteurs--fonctionnalités (\checkmark : accès).}\label{tab:matrice-acteurs}\begin{tabularx}{\linewidth}{Xccc}\toprule Fonctionnalité & Analyste & Approbateur & Admin\\\midrule
+Dialoguer avec l'agent, Smart Inbox, Smart Agenda & \checkmark & & \checkmark\\
+Consulter événements, menaces et incidents & \checkmark & \checkmark & \checkmark\\
+Approuver ou rejeter une action sensible & & \checkmark & \checkmark\\
+Protection Gmail (quarantaine, restauration) & & & \checkmark\\
+Journal d'audit et export CSV & \checkmark & & \checkmark\\
+Connecter le compte Google & & & \checkmark\\\bottomrule\end{tabularx}\end{table}
+Les besoins fonctionnels couvrent la lecture et la recherche dans Gmail, Drive et Agenda, la rédaction de brouillons, l'envoi, le partage et la création d'événements sous approbation, l'analyse de documents et de pièces jointes, la détection de phishing et la supervision. Les besoins non fonctionnels sont : sécurité par défaut (refus en cas d'erreur, aucun secret versionné), traçabilité complète, explicabilité des décisions, exécution locale du LLM, latence acceptable pour un usage interactif (de l'ordre de la dizaine de secondes pour l'agent complet) et déploiement reproductible par Docker Compose.
+
 \subsection{Cas d'utilisation et processus métier}
 \begin{figure}[htbp]\centering\resizebox{.92\linewidth}{!}{\input{figures/usecase_agent.tex}}\caption{Cas d'utilisation de l'application.}\label{fig:usecase-agent}\end{figure}
-Le processus métier central est le suivant : l'utilisateur formule une demande en langage naturel ; l'agent lit les données nécessaires (lecture seule, sans approbation) ; dans la politique du dépôt, les outils d'écriture (\texttt{send\_email}, \texttt{reply\_email}, \texttt{reply\_all\_email}, \texttt{forward\_email}, \texttt{create\_draft}, \texttt{label}/\texttt{archive}, \texttt{share\_drive\_file}, \texttt{save\_attachment\_to\_drive}, création d'événement) sont suspendus et transformés en demande d'approbation affichant l'action exacte ; après décision d'un approbateur, l'action est exécutée une seule fois ou refusée. Des fonctions complémentaires existent dans le dépôt : classification des courriels, brouillons de réponses automatiques, surveillance de la boîte (phishing, injection, réunions à venir) et suggestions proactives, qui produisent des demandes à relire et jamais d'action directe.
+Le processus métier central est le suivant : l'utilisateur formule une demande en langage naturel ; l'agent lit les données nécessaires (lecture seule, sans approbation) ; dans la politique du dépôt, les outils d'écriture (\texttt{send\_email}, \texttt{reply\_email}, \texttt{reply\_all\_email}, \texttt{forward\_email}, \texttt{create\_draft}, \texttt{label}/\texttt{archive}, \texttt{share\_drive\_file}, \texttt{save\_attachment\_to\_drive}, création d'événement) sont suspendus et transformés en demande d'approbation affichant l'action exacte ; après décision d'un approbateur, l'action est exécutée une seule fois ou refusée. Des fonctions complémentaires existent dans le dépôt : la Smart Inbox (vues liste, synthèse et sécurité construites à partir de résultats déjà contrôlés, avec classification des demandes), le Smart Agenda (détection de conflits, créneaux alternatifs dans les heures de travail, revérification avant création), la protection Gmail (quarantaine par libellé, déplacement en spam, restauration par un administrateur), l'analyse des PDF reçus, les réponses automatiques désactivées par défaut, la surveillance de la boîte et des suggestions proactives, qui produisent des demandes à relire et jamais d'action directe.
 
 \section{Architecture et orchestration de l'agent}
 \subsection{Vue d'ensemble}
@@ -46,7 +56,16 @@ Taille sur disque & 4,7\,Go & 4,9\,Go & 9,1\,Go\\
 Paramètres & 7,6\,Md & 8\,Md & 14\,Md\\
 Lecture réelle d'un fichier & correcte & hallucination rapportée & non testé\\
 Appel d'outils & confirmé & fonctionnel lors des essais & instable\\\bottomrule\end{tabularx}\end{table}
-Les latences observées avec Qwen sont de 1\,462\,ms pour \texttt{read\_file}, 4\,376\,ms pour \texttt{browse\_web} et 4\,876\,ms pour une lecture de cinq fichiers Drive ; elles incluent des opérations applicatives et ne mesurent pas l'inférence isolée. Le choix repose donc sur la compatibilité matérielle, le fonctionnement réel et un test qualitatif de lecture de fichier ; il ne prouve pas que Qwen surpasse les autres modèles. Gemma a été étudié sans résultat chiffré exploitable. Source : rapport expérimental de K.~Lakbita (décembre 2026) ; les traces originales de ces essais ne sont pas toutes disponibles. La configuration d'exemple \pathfile{docker-compose.ollama.yml} du dépôt référence un autre modèle (Ministral 3 14B) : le modèle effectivement exécuté par l'équipe est Qwen 2.5 7B.
+Les latences observées avec Qwen sont de 1\,462\,ms pour \texttt{read\_file}, 4\,376\,ms pour \texttt{browse\_web} et 4\,876\,ms pour une lecture de cinq fichiers Drive ; elles incluent des opérations applicatives et ne mesurent pas l'inférence isolée. Le choix repose donc sur la compatibilité matérielle, le fonctionnement réel et un test qualitatif de lecture de fichier ; il ne prouve pas que Qwen surpasse les autres modèles. Gemma a été étudié sans résultat chiffré exploitable. Source : rapport expérimental de K.~Lakbita (décembre 2026) ; les traces originales de ces essais ne sont pas toutes disponibles. Le fichier \pathfile{docker-compose.ollama.yml} du dépôt retient désormais Qwen 2.5 7B par défaut.
+
+\subsection{Technologies}
+\begin{table}[htbp]\centering\small\caption{Technologies principales.}\label{tab:techno}\begin{tabularx}{\linewidth}{lX}\toprule Couche & Choix\\\midrule
+Service IA & Python, FastAPI, LangGraph, scikit-learn (TF-IDF, régression logistique, SVM), ModernBERT (LoRA), Presidio, spaCy\\
+LLM et embeddings & Ollama, Qwen 2.5 7B, Qwen3 Embedding 0.6B\\
+Backend & Java, Spring Boot 3.5, PostgreSQL, Flyway, OpenAPI\\
+Frontend & React 18, TypeScript, Vite, Vitest\\
+Intégrations & API Gmail, Drive et Agenda, OAuth 2.0 (PKCE)\\
+Déploiement et qualité & Docker Compose, GitHub Actions, Ruff, Maven, Testcontainers\\\bottomrule\end{tabularx}\end{table}
 
 \subsection{Séquence d'une action sensible}
 \begin{figure}[htbp]\centering\resizebox{.98\linewidth}{!}{\input{figures/sequence_agent_send.tex}}\caption{Envoi d'un courriel avec approbation humaine.}\label{fig:sequence-agent-send}\end{figure}
