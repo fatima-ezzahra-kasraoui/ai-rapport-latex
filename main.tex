@@ -13,7 +13,7 @@
 \usepackage{geometry}
 \geometry{left=2.7cm,right=2.5cm,top=2.4cm,bottom=2.4cm,headheight=15pt}
 \usepackage{setspace}
-\setstretch{1.12}
+\setstretch{1.0}
 \setlength{\parindent}{1.15cm}
 \setlength{\parskip}{0.18em}
 \setlength{\emergencystretch}{2em}
@@ -195,8 +195,7 @@ UML & Unified Modeling Language\\
 \listoftables
 \clearpage
 \setcounter{tocdepth}{2}
-\titleformat{\part}[display]{\centering\normalfont\bfseries}{\Huge\color{navy}\partname~\thepart}{0.6em}{\Huge\color{navy}}
-\titlespacing*{\part}{0pt}{0pt}{0pt}
+\makeatletter\renewcommand\part[1]{\refstepcounter{part}\addcontentsline{toc}{part}{\thepart\hspace{1em}#1}}\makeatother
 \tableofcontents
 \clearpage
 
