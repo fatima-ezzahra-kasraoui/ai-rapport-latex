@@ -17,3 +17,7 @@
 - V0.8 (20/12/2026) : alignement sur ai_pfs @ 3b4701c (Qwen 2.5 7B par défaut dans docker-compose.ollama.yml ; Smart Inbox, Smart Agenda, protection Gmail ; tests : service IA 1 580 réussis / 64 ignorés / 1 xfail, backend 239, frontend 245 dans 26 fichiers). Ajout d'une section de gestion de projet (Scrum), de la matrice acteurs-fonctionnalités et du tableau des technologies, pour se rapprocher du plan du rapport modèle.
 
 - V0.9 (20/12/2026) : seules les mesures traçables dans le dépôt ai_pfs sont conservées (Guard A 635 : sources/guard_a_selection_635_20261130.json, vérifié ; latences A/B/D : validations du 28/11). Retraits : comparaison Qwen/Llama/Ministral et latences d'outils sans trace, évaluation publique Deepset/JackHhao, latences B/C historiques. Allègement : figures et captures réduites.
+
+## V1.0 — Complétude par rapport au rapport modèle
+- Ajouts : diagramme de Gantt (planning indicatif 8 semaines / 4 sprints), tableau de description textuelle des cas d'utilisation, diagrammes de classes, de séquence d'authentification et d'états d'une approbation, tableau des endpoints API, conclusions de chapitre.
+- Chapitre 8 : les 8 scénarios de la démonstration du 19/12/2026 avec les 27 captures (constats qualitatifs, sans taux), tableau d'environnement.

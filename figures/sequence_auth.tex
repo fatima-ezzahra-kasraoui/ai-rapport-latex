@@ -1,0 +1,18 @@
+\begin{tikzpicture}[
+  scale=0.9,transform shape,
+  p/.style={draw=navy,fill=lightblue,rounded corners=2pt,minimum width=2.4cm,minimum height=0.7cm,align=center,font=\scriptsize},
+  life/.style={dashed,draw=bluegray},
+  m/.style={-{Latex[length=2mm]},thick,draw=navy},
+  r/.style={-{Latex[length=2mm]},thick,dashed,draw=bluegray},
+  l/.style={font=\tiny,fill=white,inner sep=1pt}]
+\node[p](u)at(0,0){Utilisateur};\node[p](f)at(3.2,0){Frontend};\node[p](b)at(6.4,0){Backend};\node[p](d)at(9.6,0){PostgreSQL};
+\foreach \x in {0,3.2,6.4,9.6}{\draw[life](\x,-0.4)--(\x,-6.4);}
+\draw[m](0,-1)--(3.2,-1)node[midway,above,l]{identifiants};
+\draw[m](3.2,-1.7)--(6.4,-1.7)node[midway,above,l]{POST /api/auth/login + X-XSRF-TOKEN};
+\draw[m](6.4,-2.4)--(9.6,-2.4)node[midway,above,l]{lire l'utilisateur};
+\draw[r](9.6,-3.0)--(6.4,-3.0)node[midway,above,l]{hash BCrypt, rôle};
+\node[draw=gold,fill=lightgold,font=\tiny,align=center,text width=3.6cm]at(6.4,-3.8){Vérification BCrypt ;\\session créée, trace d'audit};
+\draw[r](6.4,-4.6)--(3.2,-4.6)node[midway,above,l]{200 + cookie de session};
+\draw[m](3.2,-5.2)--(6.4,-5.2)node[midway,above,l]{GET /api/auth/me};
+\draw[r](6.4,-5.9)--(3.2,-5.9)node[midway,above,l]{identité et rôle : menu adapté};
+\end{tikzpicture}

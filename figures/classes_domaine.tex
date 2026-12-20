@@ -1,0 +1,13 @@
+\begin{tikzpicture}[
+  c/.style={draw=navy,fill=lightblue,rectangle split,rectangle split parts=2,font=\scriptsize,align=left,inner sep=3pt,minimum width=3.3cm},
+  rel/.style={thick,draw=bluegray},font=\scriptsize]
+\node[c](u){\textbf{UserAccount}\nodepart{second}id, username, role, enabled};
+\node[c,right=2.3cm of u](a){\textbf{Approval}\nodepart{second}id, status, executionStatus\\toolName, parametersHash\\expiresAt, decidedBy};
+\node[c,right=2.3cm of a](e){\textbf{Event}\nodepart{second}id, module, decision\\riskLevel, score\\correlationId};
+\node[c,below=1.3cm of u](l){\textbf{AuditLog}\nodepart{second}actor, action, outcome\\resourceType, correlationId};
+\node[c,below=1.3cm of e](i){\textbf{Incident}\nodepart{second}id, title, severity\\status, sourceEventId};
+\draw[rel](u)--node[above]{décide}node[below,pos=.15]{1}node[below,pos=.85]{*}(a);
+\draw[rel](e)--node[above]{déclenche}node[below,pos=.15]{0..1}node[below,pos=.85]{1}(a);
+\draw[rel](u)--node[left]{produit}node[right,pos=.15]{1}node[right,pos=.85]{*}(l);
+\draw[rel](e)--node[right]{origine}node[left,pos=.15]{1}node[left,pos=.85]{*}(i);
+\end{tikzpicture}

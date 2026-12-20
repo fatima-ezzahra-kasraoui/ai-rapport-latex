@@ -2,6 +2,8 @@
 Les chapitres précédents ont décrit les Guards pris isolément. Ce chapitre présente l'application qui les héberge : un assistant qui lit et agit sur la messagerie, le stockage et l'agenda d'un utilisateur, dont chaque étape est placée sous contrôle. Les faits rapportés proviennent du dépôt du projet (documents \pathfile{docs/ai-service-agent.md}, \pathfile{docs/agent-mail-drive.md} et \pathfile{docs/finalisation-premium.md}, code du service IA, du backend et du frontend). Les résultats de test correspondants sont regroupés au chapitre suivant.
 
 \section{Étude fonctionnelle et acteurs}
+La modélisation utilise UML (cas d'utilisation, séquence, classes, états) pour les parties applicatives, et des diagrammes d'activités pour les Guards.
+
 \subsection{Besoins}
 Un agent branché sur Gmail, Google Drive et Google Agenda peut lire du contenu non fiable (courriels, documents, invitations) puis exécuter des actions irréversibles (envoyer, partager, supprimer). Le besoin est de conserver l'utilité de l'assistant tout en garantissant que : (i) aucune action sortante ne soit exécutée sans décision humaine explicite ; (ii) les contenus lus ne puissent pas détourner l'agent ; (iii) aucune donnée sensible ne quitte le système sans contrôle ; (iv) chaque décision soit traçable et explicable.
 
@@ -21,6 +23,12 @@ Les besoins fonctionnels couvrent la lecture et la recherche dans Gmail, Drive e
 
 \subsection{Cas d'utilisation et processus métier}
 \begin{figure}[htbp]\centering\resizebox{.92\linewidth}{!}{\input{figures/usecase_agent.tex}}\caption{Cas d'utilisation de l'application.}\label{fig:usecase-agent}\end{figure}
+\begin{table}[htbp]\centering\scriptsize\caption{Description textuelle de deux cas d'utilisation.}\label{tab:uc-texte}\begin{tabularx}{\linewidth}{lXX}\toprule Élément & Dialoguer avec l'agent & Approuver une action sensible\\\midrule
+Acteurs & Analyste, administrateur & Approbateur, administrateur\\
+Pré-condition & Session ouverte ; compte Google connecté ; LLM disponible & Demande en statut \texttt{PENDING}, non expirée\\
+Scénario nominal & Saisie d'une demande ; contrôle par le Guard A ; plan et outils ; contrôles B, C, D ; réponse affichée & Lecture de l'action exacte ; décision ; reprise de l'agent ; exécution unique\\
+Variantes & Demande bloquée (A) ; contenu retiré (B) ; action suspendue (C) ; secret masqué ou bloqué (D) & Rejet ; expiration ; empreinte différente : exécution refusée\\
+Post-condition & Événement de sécurité et trace d'audit enregistrés & Statut d'exécution à jour ; trace d'audit de la décision\\\bottomrule\end{tabularx}\end{table}
 Le processus métier central est le suivant : l'utilisateur formule une demande en langage naturel ; l'agent lit les données nécessaires (lecture seule, sans approbation) ; dans la politique du dépôt, les outils d'écriture (\texttt{send\_email}, \texttt{reply\_email}, \texttt{reply\_all\_email}, \texttt{forward\_email}, \texttt{create\_draft}, \texttt{label}/\texttt{archive}, \texttt{share\_drive\_file}, \texttt{save\_attachment\_to\_drive}, création d'événement) sont suspendus et transformés en demande d'approbation affichant l'action exacte ; après décision d'un approbateur, l'action est exécutée une seule fois ou refusée. Des fonctions complémentaires existent dans le dépôt : la Smart Inbox (vues liste, synthèse et sécurité construites à partir de résultats déjà contrôlés, avec classification des demandes), le Smart Agenda (détection de conflits, créneaux alternatifs dans les heures de travail, revérification avant création), la protection Gmail (quarantaine par libellé, déplacement en spam, restauration par un administrateur), l'analyse des PDF reçus, les réponses automatiques désactivées par défaut, la surveillance de la boîte et des suggestions proactives, qui produisent des demandes à relire et jamais d'action directe.
 
 \section{Architecture et orchestration de l'agent}
@@ -63,7 +71,22 @@ Au moment de la suspension, le service IA calcule l'empreinte SHA-256 des argume
 \section{Backend, frontend et supervision}
 \subsection{Backend}
 Le backend est une application Spring Boot 3.5 avec PostgreSQL. L'authentification repose sur une session par cookie avec jeton CSRF ; les rôles sont vérifiés par route, et le contrat OpenAPI public (43 chemins, 45 opérations) déclare explicitement les rôles requis. Le schéma est géré par sept migrations Flyway : base (V1), espace de travail (V2), unicité des événements d'approbation (V3), cycle de vie des approbations (V4), journal d'audit et incidents (V5), réponses automatiques (V6), notifications et surveillance (V7).
-Le cycle de vie d'une approbation sépare le statut de décision (\texttt{PENDING}, \texttt{APPROVED}, \texttt{REJECTED}, \texttt{EXPIRED}, \texttt{CANCELLED}) du statut d'exécution (\texttt{NOT\_STARTED}, \texttt{EXECUTING}, \texttt{EXECUTED}, \texttt{FAILED}, \texttt{BLOCKED}) : l'interface n'affiche un succès qu'après l'exécution réelle de l'outil. Une tâche planifiée fait expirer les demandes non traitées. Les événements de sécurité et les verdicts de phishing sont persistés pour alimenter le moniteur, les incidents et les analyses.
+Le cycle de vie d'une approbation (figure~\ref{fig:etat-approbation}) sépare le statut de décision (\texttt{PENDING}, \texttt{APPROVED}, \texttt{REJECTED}, \texttt{EXPIRED}, \texttt{CANCELLED}) du statut d'exécution (\texttt{NOT\_STARTED}, \texttt{EXECUTING}, \texttt{EXECUTED}, \texttt{FAILED}, \texttt{BLOCKED}) : l'interface n'affiche un succès qu'après l'exécution réelle de l'outil. Une tâche planifiée fait expirer les demandes non traitées. Les événements de sécurité et les verdicts de phishing sont persistés pour alimenter le moniteur, les incidents et les analyses.
+
+\begin{figure}[htbp]\centering\resizebox{.95\linewidth}{!}{\input{figures/classes_domaine.tex}}\caption{Diagramme de classes simplifié du modèle de données du backend.}\label{fig:classes}\end{figure}
+\begin{figure}[htbp]\centering\resizebox{.9\linewidth}{!}{\input{figures/sequence_auth.tex}}\caption{Authentification : session par cookie et protection CSRF.}\label{fig:seq-auth}\end{figure}
+\begin{figure}[htbp]\centering\resizebox{.95\linewidth}{!}{\input{figures/etat_approbation.tex}}\caption{Diagramme d'états d'une approbation (statut de décision, puis statut d'exécution).}\label{fig:etat-approbation}\end{figure}
+\begin{table}[htbp]\centering\small\caption{Principaux points d'accès de l'API REST du backend.}\label{tab:api}\begin{tabularx}{\linewidth}{llX}\toprule Méthode & Chemin & Rôle\\\midrule
+POST & \texttt{/api/auth/login}, \texttt{/logout} & Ouverture et fermeture de session\\
+GET & \texttt{/api/auth/me} & Identité et rôle de l'utilisateur\\
+POST & \texttt{/api/workspace/conversations} & Création d'une conversation avec l'agent\\
+POST & \texttt{/api/workspace/conversations/\{id\}/runs} & Lancement d'une exécution de l'agent\\
+GET & \texttt{/api/security/events} & Événements de sécurité paginés\\
+POST & \texttt{/api/approvals/\{id\}/approve}, \texttt{/reject} & Décision sur une action suspendue\\
+GET & \texttt{/api/audit/log}, \texttt{/api/audit/log/export} & Journal d'audit et export CSV\\
+GET/POST & \texttt{/api/incidents} & Incidents et notes d'analyse\\
+GET & \texttt{/api/dashboard/overview} & Indicateurs de la vue d'ensemble\\
+POST & \texttt{/api/system/integrations/google/authorize} & Connexion OAuth du compte Google\\\bottomrule\end{tabularx}\end{table}
 
 \subsection{Frontend}
 Le frontend est une application React 18 / TypeScript construite avec Vite, dont la charte a été refondue (thème mauve, clair par défaut). Chaque entrée de menu et chaque route exigent la même permission que le backend, ce qui évite d'afficher des pages renvoyant ensuite une erreur 403.
@@ -76,8 +99,22 @@ Approval Center & File des actions suspendues, détail exact, historique, décis
 Journal d'audit & Actions humaines en lecture seule, export CSV neutralisé contre l'injection de formules.\\
 Detection Analytics & Métriques de détection lues dans les fichiers de résultats ; affiche l'absence de mesure du Guard C.\\
 Paramètres & Intégrations (« Connecté » après sonde en lecture réussie), état de l'IA ; secrets et prompts masqués.\\\bottomrule\end{tabularx}\end{table}
-Une page de simulation d'attaques (Lab) a été retirée de l'interface finale. La figure~\ref{fig:cap-approval} montre l'Approval Center ; les captures du Workspace figurent au chapitre suivant.
-\begin{figure}[htbp]\centering\includegraphics[width=.95\linewidth]{figures/captures/approval_center.jpg}\caption{Approval Center : file des actions suspendues, compteurs par statut et filtres.}\label{fig:cap-approval}\end{figure}
+Une page de simulation d'attaques (Lab) a été retirée de l'interface finale. Les figures~\ref{fig:cap-ui1} et~\ref{fig:cap-ui2} montrent les pages de supervision ; les captures du Workspace figurent au chapitre suivant.
+\begin{figure}[htbp]\centering
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/login.jpg}\caption{Connexion}\end{subfigure}\hfill
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/vue_ensemble.jpg}\caption{Vue d'ensemble}\end{subfigure}\\[2pt]
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/live_monitor.jpg}\caption{Live Security Monitor}\end{subfigure}\hfill
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/menaces.jpg}\caption{Threats \& Incidents}\end{subfigure}\hfill
+\caption{Interfaces de supervision (1/2).}\label{fig:cap-ui1}\end{figure}
+\begin{figure}[htbp]\centering
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/approval_center.jpg}\caption{Approval Center}\end{subfigure}\hfill
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/audit.jpg}\caption{Journal d'audit}\end{subfigure}\\[2pt]
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/analytics.jpg}\caption{Detection Analytics}\end{subfigure}\hfill
+\begin{subfigure}{.48\linewidth}\includegraphics[width=\linewidth]{figures/captures/parametres.jpg}\caption{Paramètres, intégrations}\end{subfigure}\hfill
+\caption{Interfaces de supervision (2/2).}\label{fig:cap-ui2}\end{figure}
 
 \section{Intégration et déploiement}
 Le déploiement s'appuie sur Docker Compose. Le fichier de base démarre les services dans un mode simulé (LLM \texttt{mock}, réseau du service IA isolé). Un second fichier (\pathfile{docker-compose.ollama.yml}) active les modèles réels via Ollama et un accès sortant pour le service IA ; il est réservé au développement. Les secrets (\texttt{.env}, jetons OAuth, clés d'API) ne sont jamais versionnés ; un script d'analyse des secrets, une vérification de la configuration Compose et un contrôle de sécurité du frontend sont exécutés avant livraison. Les contrôles de l'intégration (santé du service, modèles disponibles, méthode d'embeddings réellement utilisée) sont décrits dans \pathfile{docs/OLLAMA\_LOCAL.md}.
+
+\section{Conclusion du chapitre}
+L'agent, le backend et le frontend forment une chaîne dans laquelle les Guards ne sont pas contournables par l'interface : le navigateur ne parle qu'au backend, le backend ne fait confiance qu'à la session et au rôle, et toute action sensible passe par une approbation à usage unique. Le chapitre suivant confronte cette chaîne à des scénarios d'attaque.
