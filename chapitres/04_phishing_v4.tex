@@ -25,7 +25,7 @@ Les caractéristiques textuelles sont complétées par des vérifications déter
 
 Les signaux sont répartis entre indices forts et indices d'appui. Un lien qui affiche une marque connue tout en menant vers un autre domaine, un domaine d'expéditeur ressemblant à une marque ou un échec DMARC peuvent justifier un avertissement fort. Un échec SPF sans DKIM valide ou un Reply-To divergent vers une messagerie gratuite agit plutôt comme signal complémentaire. Le code précise qu'un résultat SPF/DKIM/DMARC n'est interprétable que si les en-têtes proviennent d'une source de réception fiable ; un expéditeur peut fabriquer des en-têtes qui ne sont pas ajoutés par l'infrastructure de confiance.
 
-\begin{figure}[htbp]\centering\input{figures/uml_phishing.tex}\caption{Diagramme de classes simplifié du détecteur historique, conservé comme composante ML de la V4.}\end{figure}
+
 \section{Collecte et préparation des données}
 L’audit d’un corpus public de 200 000 messages a révélé 80,073\,\% de lignes entièrement dupliquées et seulement 30 corps distincts. Il a donc été écarté de l’entraînement. Cinq sources complémentaires de Zenodo (Enron, Ling, Nazario, Nigerian Fraud et SpamAssassin) ont été étudiées ; CEAS-08 était déjà référencé et n’a pas été réimporté. Sur 11 565 exemples sélectionnés, 513 redondants ont été éliminés. Les annotations binaires sont harmonisées, les recouvrements contrôlés et les partitions tracées par SHA-256. Certaines catégories positives couvrent la fraude au sens large.
 \begin{table}[htbp]\centering\caption{Composition du corpus enrichi.}\begin{tabular}{lrrrr}\toprule Source & Train & Dev & Test & Total\\\midrule Synthétique&5787&1087&1144&8018\\ Bilingue&418&90&88&596\\ Zenodo&7736&1659&1657&11052\\\midrule Total&13941&2836&2889&19666\\\bottomrule\end{tabular}\end{table}
@@ -140,7 +140,7 @@ La faible taille de l'échantillon ne permet toutefois pas de considérer ces r�
 
 \subsection{Apprentissage principal}
 La sélection de 768 messages d'entraînement comprend 256 exemples de chacune des sources Synthetic, Bilingual et Zenodo. Les 360 exemples Dev se répartissent respectivement en 140, 80 et 140 messages. Avec deux époques et une accumulation de huit gradients, 192 mises à jour de l'optimiseur sont rapportées. Le modèle adapté possède 308 073 219 paramètres, dont seuls les 540 672 paramètres LoRA sont entraînés.
-\begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_loss.png}\caption{Évolution de la perte d’entraînement LoRA, par groupes de 64 exemples.}\end{figure}
+
 \begin{table}[H]\centering\small\caption{Comparaison avant/après adaptation sur les mêmes 360 exemples Dev, seuil 0,5.}\label{tab:ph-adaptation}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule Horizon original&98,62\%&79,44\%&88,00\%&1,11\%\\ LoRA époque 1&98,77\%&89,44\%&93,88\%&1,11\%\\ LoRA époque 2&98,24\%&92,78\%&95,43\%&1,67\%\\\bottomrule\end{tabular}\end{table}
 
 Le tableau~\ref{tab:ph-adaptation} montre qu'à seuil constant, la première époque réduit les omissions de 37 à 19 sans ajouter de fausse alerte sur les 360 messages de développement. La seconde récupère six détections en valeur nette au prix d'une fausse alerte supplémentaire.
@@ -148,13 +148,9 @@ Le tableau~\ref{tab:ph-adaptation} montre qu'à seuil constant, la première ép
 \section{Calibration, sélection et évaluation comparative}
 Les seuils sont explorés sur Dev. Pour le DL seul, le checkpoint E2 au seuil 0,35 donne un F1 de 96,02\,\% et un FPR de 1,67\,\%, mais atteint 7,5\,\% de FPR sur le sous-corpus bilingue. Plusieurs configurations sont donc comparées sur 2 889 messages : 1 892 légitimes et 997 positifs. Les seuils ont été fixés avant cette campagne, mais le jeu est réutilisé entre les versions ; les scores ne constituent pas une estimation finale indépendante.
 \begin{table}[H]\centering\small\caption{Comparaison sur le même corpus de 2 889 messages.}\label{tab:ph-comparatif}\begin{tabular}{lrrrr}\toprule Configuration & Précision & Rappel & F1 & FPR\\\midrule V1 SVM hybride&93,06\%&59,18\%&72,35\%&2,33\%\\ Horizon original&93,80\%&77,43\%&84,84\%&2,70\%\\ V3 hybride&100\%&63,89\%&77,97\%&0\%\\ V4 E1 Security&98,59\%&84,05\%&90,74\%&0,63\%\\ V4 E2 Performance&95,14\%&94,28\%&94,71\%&2,54\%\\ V4 E1 Hybrid&99,50\%&80,44\%&88,96\%&0,21\%\\ \textbf{V4 E2 Hybrid}&\textbf{98,69\%}&\textbf{90,47\%}&\textbf{94,40\%}&\textbf{0,63\%}\\\bottomrule\end{tabular}\end{table}
-\begin{figure}[htbp]\centering\includegraphics[width=.76\linewidth]{v4_comparison.png}\caption{Comparaison des configurations de phishing sur le corpus commun.}\end{figure}
-\begin{figure}[H]\centering
-\includegraphics[width=.95\linewidth]{v4_tradeoff.pdf}
-\caption{Score F1 en fonction du taux de faux positifs sur les 2\,889 courriels du test comparatif. La ligne verticale marque la limite de 2\,\%.}
-\label{fig:phishing-fpr}
-\end{figure}
-Comme le montrent le tableau~\ref{tab:ph-comparatif} et la figure~\ref{fig:phishing-fpr}, V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
+
+
+Comme le montre le tableau~\ref{tab:ph-comparatif}, V4-E2-HYBRID est retenu pour son meilleur F1 parmi les configurations respectant le FPR global maximal de 2\,\%. Par rapport à V1, les faux négatifs passent de 407 à 95 et les faux positifs de 44 à 12. Le F1 progresse de 22,05 points. Le ROC-AUC de 99,48\,\% concerne le Transformer adapté seul et non la fusion binaire.
 
 \begin{figure}[H]
 \centering

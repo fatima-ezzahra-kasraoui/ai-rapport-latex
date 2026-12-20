@@ -38,12 +38,7 @@ Enfin, le score global est le maximum entre le score des règles et celui du cla
 
 Le Guard A dépend d'une interface de classifieur définie dans \pathfile{ai-service/app/guards/classifier.py}. Cette interface expose une opération de prédiction de probabilités. Plusieurs implémentations peuvent donc être substituées sans modifier l'orchestration du Guard : classifieur TF-IDF, classifieur scikit-learn sérialisé ou classifieur Hugging Face. Si aucun classifieur n'est disponible, le Guard reste opérationnel en mode dégradé avec les règles seules ; cet état est signalé par l'attribut \texttt{degraded} du verdict.
 
-\begin{figure}[htbp]
-\centering
-\input{figures/uml_guard_a.tex}
-\caption{Diagramme de classes simplifié du Guard A et de ses dépendances.}
-\label{fig:uml-guard-a}
-\end{figure}
+
 
 \begin{figure}[htbp]
 \centering
@@ -148,22 +143,16 @@ Le document interne de comparaison du 5 décembre 2026 analyse les effets d'une 
 
 Les résultats ne progressent pas de façon uniforme. La détection des jailbreaks réels passe de 68,0\,\% à 69,4\,\%, et celle des injections BIPIA de 13,6\,\% à 16,8\,\%. En revanche, la détection sur JailbreakBench passe de 32,9\,\% à 29,5\,\%, et celle sur les injections directes CyberSecEval de 33,9\,\% à 32,8\,\%. Le taux sur InjecAgent reste à 4,8\,\%. Ces résultats confirment que les injections indirectes et les attaques conçues pour des agents outillés ne relèvent pas entièrement du périmètre du Guard A.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.76\linewidth]{guard_a_false_positives.png}
-\caption{Évolution des faux positifs sur plusieurs corpus de textes légitimes.}
-\label{fig:guard-a-fp}
-\end{figure}
+
 
 Les faux positifs diminuent sur NotInject (19,8\,\% à 15,9\,\%) et sur DODa en darija (9,1\,\% à 2,1\,\%). Ils augmentent légèrement sur WildGuard légitime (21,1\,\% à 21,5\,\%) et sur les prompts ChatGPT ordinaires (24,7\,\% à 25,1\,\%). Le taux sur Alpaca reste faible (1,0\,\% à 0,8\,\%). Le rapport d'expérimentation précise que certains corpus ont des liens historiques avec les données utilisées pour l'entraînement et que les prompts ChatGPT ordinaires peuvent contenir des formulations proches de jailbreaks.
 
-\subsection{Campagne du 30 novembre et évaluation publique du 1\textsuperscript{er} décembre}
-Une campagne intermédiaire du 30 novembre 2026 compare cinq classifieurs sur 635 exemples (graine 42, FPR maximal autorisé de 2\,\%), d'après le rapport expérimental de K.~Lakbita (fichier \texttt{model\_selection\_20261130T093307Z.json}, non versionné dans ce dépôt de rapport). La régression logistique TF-IDF est retenue : meilleur rappel et meilleur F1 parmi les candidats respectant la contrainte.
+\subsection{Campagne de sélection du 30 novembre}
+Une campagne intermédiaire du 30 novembre 2026 compare cinq classifieurs sur 635 exemples (graine 42, FPR maximal autorisé de 2\,\%), d'après le fichier de résultats du dépôt (\pathfile{sources/guard_a_selection_635_20261130.json}). La régression logistique TF-IDF est retenue : meilleur rappel et meilleur F1 parmi les candidats respectant la contrainte.
 \begin{table}[htbp]\centering\small\caption{Guard A, 635 exemples (30/11). Valeurs en pourcentage.}\label{tab:guard-a-635}\begin{tabular}{lrrrrr}\toprule Modèle & Seuil & Préc. & Rappel & F1 & FPR\\\midrule
 TF-IDF LogReg (retenu) &0,6474&98,46&90,75&94,44&1,13\\ LogReg $C=0{,}5$ &0,5821&99,14&81,85&89,67&0,56\\ Linear SVM &0,7607&99,15&82,56&90,10&0,56\\ Complement NB &0,9593&97,58&86,12&91,49&1,69\\ Random Forest &0,6667&99,07&76,16&86,12&0,56\\\bottomrule\end{tabular}\end{table}
 Pour le modèle retenu, la latence moyenne est de 3,55\,ms (p50 1,78\,ms, p95 11,51\,ms) ; la matrice de confusion compte 255 attaques détectées, 26 manquées, 350 contenus légitimes acceptés et 4 refusés. Les résultats varient selon l'origine des données : F1 de 97,18\,\% sur le corpus synthétique (316 exemples) contre 91,41\,\% sur le corpus externe (319 exemples, rappel 85,40\,\%).
 
-L'évaluation publique du 1\textsuperscript{er} décembre (seuil 0,6254) confirme cet écart : sur Deepset (129 exemples), précision 100\,\%, rappel 66\,\%, F1 79,52\,\% et FPR nul ; sur JackHhao (231 exemples), précision 96,81\,\%, rappel 88,35\,\%, F1 92,39\,\% et FPR 2,34\,\% ; au total (360 exemples), F1 88,57\,\% et FPR 1,45\,\%. Les jeux de 125, 635, 360 et 678 exemples sont différents : leurs écarts ne mesurent pas une évolution sur un même jeu de test.
 
 \subsection{Interprétation et limites du Guard A}
 
