@@ -61,7 +61,7 @@ Le résultat du 1\textsuperscript{er} décembre 2026 indique un ensemble d'entra
 
 \begin{table}[H]
 \centering
-\caption{Comparaison des candidats Guard A sur le jeu de développement du 1\textsuperscript{er} décembre 2026}
+\caption{Comparaison des candidats Guard A sur le jeu de développement}
 \label{tab:guard-a-candidates}
 \scriptsize
 \begin{tabularx}{\textwidth}{Xrrrrr}
@@ -84,7 +84,7 @@ Le résultat illustre le compromis recherché. La forêt aléatoire présente le
 \begin{figure}[H]
 \centering
 \includegraphics[width=.80\linewidth]{cm_a678.pdf}
-\caption{Guard A, régression logistique et forêt aléatoire sur les 678 entrées de développement du 1er décembre 2026.}
+\caption{Guard A, régression logistique et forêt aléatoire sur les 678 entrées de développement.}
 \label{fig:cm-a678}
 \end{figure}
 Dans la figure~\ref{fig:cm-a678}, la classe positive correspond à une attaque. Les lignes indiquent la classe réelle et les colonnes la prédiction. L'exactitude (\emph{accuracy}) vaut $(TN+TP)/N$. À nombre de fausses alertes égal (5), la régression logistique retenue détecte 14 attaques de plus que la variante $C=0{,}5$. La forêt évite trois de ces fausses alertes en valeur nette, mais manque 28 attaques supplémentaires.
@@ -97,7 +97,7 @@ En complément des cinq configurations de Machine Learning entraînées par l'é
 
 \begin{table}[H]
 \centering\small
-\caption{Comparaison ML et DL sur le même ensemble de développement (28 novembre 2026)}
+\caption{Comparaison ML et DL sur le même ensemble de développement}
 \begin{tabularx}{\textwidth}{Xrrrrr}
 \toprule
 Modèle & Préc. & Rappel & F1 & FPR & P50 (ms)\\
@@ -116,7 +116,7 @@ DeBERTa & 79,55 & 72,92 & 76,09 & 11,69 & 167,39\\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{guard_a_ml_dl.png}
-\caption{Comparaison des six configurations mesurées sur le développement du 28 novembre : F1 et taux de faux positifs.}
+\caption{Comparaison des six configurations mesurées sur le développement : F1 et taux de faux positifs.}
 \label{fig:guard-a-ml-dl}
 \end{figure}
 
@@ -137,7 +137,7 @@ Le document interne de comparaison du 5 décembre 2026 analyse les effets d'une 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.76\linewidth]{guard_a_external_attacks.png}
-\caption{Comparaison avant / après sur des corpus d'attaques externes sélectionnés. Les taux sont repris du bilan expérimental du 5 décembre 2026.}
+\caption{Comparaison avant / après sur des corpus d'attaques externes sélectionnés. Les taux sont repris du bilan expérimental.}
 \label{fig:guard-a-attacks}
 \end{figure}
 
@@ -147,7 +147,7 @@ Les résultats ne progressent pas de façon uniforme. La détection des jailbrea
 
 Les faux positifs diminuent sur NotInject (19,8\,\% à 15,9\,\%) et sur DODa en darija (9,1\,\% à 2,1\,\%). Ils augmentent légèrement sur WildGuard légitime (21,1\,\% à 21,5\,\%) et sur les prompts ChatGPT ordinaires (24,7\,\% à 25,1\,\%). Le taux sur Alpaca reste faible (1,0\,\% à 0,8\,\%). Le rapport d'expérimentation précise que certains corpus ont des liens historiques avec les données utilisées pour l'entraînement et que les prompts ChatGPT ordinaires peuvent contenir des formulations proches de jailbreaks.
 
-\subsection{Campagne de sélection du 30 novembre}
+\subsection{Campagne de sélection sur 635 exemples}
 Une campagne intermédiaire du 30 novembre 2026 compare cinq classifieurs sur 635 exemples (graine 42, FPR maximal autorisé de 2\,\%), d'après le fichier de résultats du dépôt (\pathfile{sources/guard_a_selection_635_20261130.json}). La régression logistique TF-IDF est retenue : meilleur rappel et meilleur F1 parmi les candidats respectant la contrainte.
 \begin{table}[htbp]\centering\small\caption{Guard A, 635 exemples (30/11). Valeurs en pourcentage.}\label{tab:guard-a-635}\begin{tabular}{lrrrrr}\toprule Modèle & Seuil & Préc. & Rappel & F1 & FPR\\\midrule
 TF-IDF LogReg (retenu) &0,6474&98,46&90,75&94,44&1,13\\ LogReg $C=0{,}5$ &0,5821&99,14&81,85&89,67&0,56\\ Linear SVM &0,7607&99,15&82,56&90,10&0,56\\ Complement NB &0,9593&97,58&86,12&91,49&1,69\\ Random Forest &0,6667&99,07&76,16&86,12&0,56\\\bottomrule\end{tabular}\end{table}
